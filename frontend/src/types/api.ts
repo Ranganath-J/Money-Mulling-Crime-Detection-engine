@@ -67,15 +67,136 @@ export interface AccountNetwork {
   detections?: Detection[]
 }
 
+export type CaseStatus =
+  | 'open'
+  | 'in_review'
+  | 'escalated'
+  | 'closed_confirmed'
+  | 'closed_false_positive'
+
+export interface InvestigationCaseNote {
+  id: string
+  caseId: string
+  author: string
+  note: string
+  createdAt: string
+}
+
 export interface InvestigationCase {
   id: string
+  title: string
+  status: CaseStatus
+  priority: RiskCategory
+  riskScore: number | null
+  analysisId: string | null
+  analysisFileName?: string | null
+  accountIds: string[]
+  transactionIds: string[]
+  findings: string[]
+  summary: string
+  analystVerdict: string
   createdAt: string
+  updatedAt: string
+  noteCount?: number
+}
+
+export interface CaseCounts {
+  total: number
+  open: number
+  inReview: number
+  escalated: number
+  closedConfirmed: number
+  closedFalsePositive: number
+}
+
+export interface CaseListResponse {
+  cases: InvestigationCase[]
+  counts: CaseCounts
+}
+
+export interface CaseDetailResponse {
+  case: InvestigationCase
+  transactions: Transaction[]
+  notes: InvestigationCaseNote[]
+  analysis: {
+    id: string
+    fileName: string
+    status: string
+    summary: CsvAnalysisSummary | null
+  } | null
+}
+
+export interface AnalyticsEvaluationModel {
+  model_name: string
+  model_version: string
   status: string
-  riskAssessment?: RiskAssessment
-  involvedAccountIds?: string[]
-  topReasons?: string[]
-  transactions?: Transaction[]
-  notes?: string[]
+  sample_count: number
+  positive_count: number
+  negative_count: number
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  roc_auc: number | null
+  pr_auc: number | null
+  false_positive_rate: number | null
+  latency_p50_ms: number | null
+  latency_p95_ms: number | null
+  notes?: string | null
+}
+
+export interface AnalyticsEvaluationReport {
+  status: string
+  timestamp: string
+  dataset_seed: number
+  split: string
+  feature_schema_version: string
+  models_evaluated: Record<string, AnalyticsEvaluationModel>
+  comparison_summary?: Record<string, unknown>
+}
+
+export interface AnalyticsResponse {
+  overview: {
+    totalTransactions: number
+    totalVolume: number
+    avgRiskScore: number | null
+    monitorCount: number
+    reviewCount: number
+    alertCount: number
+    unscoredCount: number
+    totalAnalyses: number
+    succeededAnalyses: number
+    totalCases: number
+    openCases: number
+    confirmedCases: number
+  }
+  scoreDistribution: Array<{ range: string; count: number }>
+  channelBreakdown: Array<{
+    channel: string
+    count: number
+    totalAmount: number
+    avgRiskScore: number | null
+    alertCount: number
+  }>
+  dailyVolume: Array<{
+    date: string
+    count: number
+    alertCount: number
+    reviewCount: number
+    monitorCount: number
+    totalAmount: number
+    avgRiskScore: number | null
+  }>
+  modelTelemetry: Array<{
+    id: string
+    label: string
+    scoredCount: number
+    availabilityRate: number
+    avgScore: number | null
+  }>
+  patternBreakdown: Record<string, number>
+  caseMetrics: Record<string, number>
+  aiHealth: { status: string; models?: Record<string, { status?: string }> } | null
+  aiEvaluation: AnalyticsEvaluationReport | null
 }
 
 export interface DashboardSummary {

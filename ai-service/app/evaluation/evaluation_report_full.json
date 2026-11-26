@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-11T11:47:37.292448+00:00",
+  "timestamp": "2026-11-26T08:24:00.263320+00:00",
   "model_version": "1.0.0",
   "feature_schema_version": "1.0.0",
   "dataset_seed": 42,
@@ -24,8 +24,8 @@
       "roc_auc": 1.0,
       "pr_auc": 1.0,
       "false_positive_rate": 0.0,
-      "latency_p50_ms": 0.73,
-      "latency_p95_ms": 1.61,
+      "latency_p50_ms": 0.46,
+      "latency_p95_ms": 1.01,
       "notes": "Evaluated on test set (seed=42)"
     },
     "transaction_classifier_only": {
@@ -41,8 +41,8 @@
       "roc_auc": 1.0,
       "pr_auc": 1.0,
       "false_positive_rate": 0.0,
-      "latency_p50_ms": 0.73,
-      "latency_p95_ms": 1.61,
+      "latency_p50_ms": 0.46,
+      "latency_p95_ms": 1.01,
       "notes": "Evaluated on test set (seed=42)"
     },
     "anomaly_detector": {
@@ -58,8 +58,8 @@
       "roc_auc": 1.0,
       "pr_auc": 1.0,
       "false_positive_rate": 0.0764,
-      "latency_p50_ms": 0.43,
-      "latency_p95_ms": 0.9,
+      "latency_p50_ms": 0.28,
+      "latency_p95_ms": 0.59,
       "notes": "Isolation Forest evaluated on test set (seed=42)"
     },
     "anomaly_detector_only": {
@@ -75,8 +75,8 @@
       "roc_auc": 1.0,
       "pr_auc": 1.0,
       "false_positive_rate": 0.0764,
-      "latency_p50_ms": 0.43,
-      "latency_p95_ms": 0.9,
+      "latency_p50_ms": 0.28,
+      "latency_p95_ms": 0.59,
       "notes": "Isolation Forest evaluated on test set (seed=42)"
     },
     "transaction_ml_plus_anomaly": {

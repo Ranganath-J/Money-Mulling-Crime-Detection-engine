@@ -46,6 +46,32 @@ export async function ensureSchema(): Promise<void> {
       PRIMARY KEY (analysis_id, row_number)
     );
     CREATE INDEX IF NOT EXISTS transaction_analysis_rows_transaction_id_idx ON transaction_analysis_rows (transaction_id);
+    CREATE TABLE IF NOT EXISTS investigation_cases (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_review', 'escalated', 'closed_confirmed', 'closed_false_positive')),
+      priority TEXT NOT NULL DEFAULT 'Review' CHECK (priority IN ('Monitor', 'Review', 'Investigation Alert')),
+      risk_score NUMERIC(5, 2),
+      analysis_id UUID REFERENCES transaction_analyses(id) ON DELETE SET NULL,
+      account_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+      transaction_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+      findings JSONB NOT NULL DEFAULT '[]'::jsonb,
+      summary TEXT NOT NULL DEFAULT '',
+      analyst_verdict TEXT NOT NULL DEFAULT 'pending',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS investigation_cases_created_at_idx ON investigation_cases (created_at DESC);
+    CREATE INDEX IF NOT EXISTS investigation_cases_status_idx ON investigation_cases (status);
+    CREATE INDEX IF NOT EXISTS investigation_cases_analysis_id_idx ON investigation_cases (analysis_id);
+    CREATE TABLE IF NOT EXISTS investigation_case_notes (
+      id UUID PRIMARY KEY,
+      case_id TEXT NOT NULL REFERENCES investigation_cases(id) ON DELETE CASCADE,
+      author TEXT NOT NULL DEFAULT 'Investigator',
+      note TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS investigation_case_notes_case_id_idx ON investigation_case_notes (case_id, created_at DESC);
   `);
   await pool.query(`
     UPDATE transaction_analyses

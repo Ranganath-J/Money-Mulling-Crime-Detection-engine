@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { AnalyticsPage } from './pages/AnalyticsPage'
+import { CasesPage } from './pages/CasesPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { NetworkExplorerPage } from './pages/NetworkExplorerPage'
 import { PendingPage } from './pages/PendingPage'
@@ -20,21 +22,11 @@ function App() {
         />
         <Route
           path="/cases"
-          element={
-            <PendingPage
-              title="Investigation Cases"
-              description="Review cases, evidence, history, and analyst feedback."
-            />
-          }
+          element={<CasesPage />}
         />
         <Route
           path="/analytics"
-          element={
-            <PendingPage
-              title="Analytics"
-              description="Review measured system and model performance when data is available."
-            />
-          }
+          element={<AnalyticsPage />}
         />
         <Route path="*" element={<PendingPage title="Page not found" description="This page is not available." />} />
       </Routes>

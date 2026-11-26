@@ -9,6 +9,8 @@ import {
   type CsvValidationError
 } from '../services/csv-analysis.js';
 import { processAnalysisJob } from '../services/csv-analysis-jobs.js';
+import { generateAnalysisPdfReport, type AnalysisExportData } from '../services/pdf-report.js';
+import { getLinkedCasesForAnalysis } from './cases.routes.js';
 
 export const analysisRouter = Router();
 
@@ -320,6 +322,62 @@ analysisRouter.get('/analysis/:analysisId/export', async (request, response, nex
       .type('application/json')
       .set('Content-Disposition', `attachment; filename="analysis-${request.params.analysisId}.json"`)
       .send(`${JSON.stringify(row.result, null, 2)}\n`);
+  } catch (error) {
+    next(error);
+  }
+});
+
+analysisRouter.get('/analysis/:analysisId/export/pdf', async (request, response, next) => {
+  if (!pool) {
+    response.status(503).json({ error: { code: 'DATABASE_UNAVAILABLE', message: 'DATABASE_URL is not configured' } });
+    return;
+  }
+  try {
+    const result = await pool.query(
+      'SELECT id, file_name, status, result, created_at FROM transaction_analyses WHERE id = $1',
+      [request.params.analysisId]
+    );
+    const row = result.rows[0] as {
+      id: string;
+      file_name: string;
+      status: string;
+      result: unknown;
+      created_at: Date | string;
+    } | undefined;
+    if (!row) {
+      response.status(404).json({ error: { code: 'ANALYSIS_NOT_FOUND', message: 'Analysis was not found.' } });
+      return;
+    }
+    if (row.status !== 'succeeded' || !isAnalysisResult(row.result)) {
+      response.status(409).json({ error: { code: 'ANALYSIS_NOT_READY', message: 'PDF export is available after analysis completes.' } });
+      return;
+    }
+
+    const exportData = row.result as AnalysisExportData;
+    const accountIds = [
+      ...new Set([
+        ...(exportData.accounts ?? []).map((acc) => acc.id),
+        ...(exportData.graph?.nodes ?? []).map((node) => node.id),
+      ]),
+    ];
+    const transactionIds = [
+      ...new Set((exportData.graph?.edges ?? []).map((edge) => edge.transactionId)),
+    ];
+    const linkedCases = await getLinkedCasesForAnalysis(row.id, accountIds, transactionIds);
+
+    const pdfBuffer = await generateAnalysisPdfReport({
+      analysisId: row.id,
+      fileName: row.file_name,
+      createdAt: row.created_at,
+      result: exportData,
+      cases: linkedCases,
+    });
+
+    const safeFileStem = row.file_name.replace(/\.csv$/i, '').replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 60) || 'analysis';
+    response
+      .type('application/pdf')
+      .set('Content-Disposition', `attachment; filename="investigation-report-${safeFileStem}-${row.id.slice(0, 8)}.pdf"`)
+      .send(pdfBuffer);
   } catch (error) {
     next(error);
   }

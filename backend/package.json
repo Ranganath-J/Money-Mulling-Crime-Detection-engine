@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@types/pdfkit": "^0.17.7",
     "csv-parse": "^7.0.3",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "multer": "^2.4.0",
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.1",
     "zod": "^3.24.1"
   },

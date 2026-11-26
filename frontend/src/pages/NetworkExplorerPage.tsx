@@ -4,7 +4,7 @@ import { NetworkGraph } from '../components/NetworkGraph'
 import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
 import { StateNotice } from '../components/StateNotice'
-import { apiRequest } from '../lib/apiClient'
+import { apiDownloadBlob, apiRequest } from '../lib/apiClient'
 import type {
   AnalysisAccount,
   AnalysisGraphEdge,
@@ -55,6 +55,7 @@ export function NetworkExplorerPage() {
   const [maxRisk, setMaxRisk] = useState(100)
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
   const [isLoadingHistory, setIsLoadingHistory] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -204,19 +205,22 @@ export function NetworkExplorerPage() {
     }
   }
 
-  const downloadReport = async () => {
+  const downloadPdfReport = async () => {
     if (!analysis) return
     setError(null)
+    setIsExportingPdf(true)
     try {
-      const report = await apiRequest<unknown>(`/analysis/${analysis.id}/export`)
-      const url = URL.createObjectURL(new Blob([`${JSON.stringify(report, null, 2)}\n`], { type: 'application/json' }))
+      const { blob, fileName } = await apiDownloadBlob(`/analysis/${analysis.id}/export/pdf`)
+      const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `analysis-${analysis.id}.json`
+      anchor.download = fileName ?? `investigation-report-${analysis.id.slice(0, 8)}.pdf`
       anchor.click()
       URL.revokeObjectURL(url)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The analysis report could not be downloaded.')
+      setError(cause instanceof Error ? cause.message : 'The PDF investigation report could not be downloaded.')
+    } finally {
+      setIsExportingPdf(false)
     }
   }
 
@@ -310,8 +314,13 @@ export function NetworkExplorerPage() {
           </select>
         </label>
         {analysis?.status === 'succeeded' && (
-          <button className="secondary-button" onClick={() => void downloadReport()} type="button">
-            Download documented JSON
+          <button
+            className="primary-button"
+            disabled={isExportingPdf}
+            onClick={() => void downloadPdfReport()}
+            type="button"
+          >
+            {isExportingPdf ? 'Generating PDF…' : 'Download PDF Report'}
           </button>
         )}
       </section>
@@ -499,7 +508,7 @@ export function NetworkExplorerPage() {
                     ))}</tbody>
                   </table>
                 </div>
-                {analysis.validationErrors.length > 200 && <p className="panel-body state-description">Showing the first 200 row errors. The JSON export contains every validation result.</p>}
+                {analysis.validationErrors.length > 200 && <p className="panel-body state-description">Showing the first 200 row errors. Download the PDF report for the summarized findings.</p>}
               </Panel>
             </div>
           ) : null}
