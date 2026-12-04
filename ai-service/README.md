@@ -1,135 +1,109 @@
-# AI Service: Financial Crime & Money Mulling Detection Engine
+# AI Service: Financial Crime & Money Muling Detection Engine
 
-High-performance, interpretable ML & Graph Neural Network (GNN) engine built for real-time financial crime and money muling detection.
+Multi-model ML, Behavioural Anomaly, NetworkX Rule Engine, and Multi-Level PyTorch Geometric GNN service powering real-time and batch CSV financial-crime investigation.
 
-Designed to coordinate with the Node.js backend (Person 1) and React dashboard frontend (Person 2/3).
+All benchmark claims in this document trace directly to reproducible artifacts under `../reports/` (`dataset=v2-seed42-scale1.0`, `seed=42`, `commit=8580594`).
 
 ---
 
 ## 1. System Architecture & Models
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                             FASTAPI AI SERVICE                              │
-│                                                                             │
-│  [GET /health]           [POST /predict/transaction]                        │
-│  Liveness & telemetry    Supervised ML (LogisticRegression / RandomForest)   │
-│                                                                             │
-│  [POST /predict/anomaly] [POST /predict/gnn]            [POST /evaluate]    │
-│  Behavioural Isolation   PyTorch Geometric GNN          Comparative Offline │
-│  Forest + Cold Start     Message-Passing Edge Head      Model Benchmark     │
-└─────────────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│                                 FASTAPI AI SERVICE                                │
+│                                                                                   │
+│  [GET /health]             [POST /predict/transaction]  [POST /rules/analyze]     │
+│  Model registry & meta     Calibrated XGBoost ML        NetworkX MultiDiGraph     │
+│                                                                                   │
+│  [POST /predict/anomaly]   [POST /predict/gnn]          [POST /evaluate]          │
+│  Isolation Forest          3-Layer Bidirectional PyG    Comparative Benchmarks    │
+│  (rolling history;         TransformerConv (L1/L2/L3    & Ablation Telemetry      │
+│   insufficient_history)     + learned fusion)                                     │
+└───────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Models Implemented
-1. **Transaction Classifier (`TransactionClassifierModel`)**:
-   - Supervised classification using **Logistic Regression** baseline and **Random Forest** comparison with `class_weight='balanced'`.
-   - Inference-time features only: `amount`, `log_amount`, `hour_of_day`, `day_of_week`, `is_weekend`, `channel_code`, `recent_velocity`, `amount_zscore`, `inflow_outflow_ratio`, `account_age_days`.
-   - Feature attribution explanations returned with top contributing risk factors.
+### Models & Rule Engine Implemented
+1. **Transaction Classifier (`TransactionClassifier`, `v2.0.0`):**
+   - Compares Logistic Regression, Random Forest, and **XGBoost** (`XGBClassifier` with `scale_pos_weight`) on `data/v2/`; selected **XGBoost** by validation PR-AUC (`0.9057`).
+   - Validation-set Platt calibration (`ProbabilityCalibrator`, `brier_score=0.0505`).
+   - Empty-history `account_age_days` defaults to `0` (never `30`).
+   - See [Model Card](docs/MODEL_CARD_TRANSACTION_CLASSIFIER.md).
 
-2. **Behavioural Anomaly Detector (`BehaviouralAnomalyDetectorModel`)**:
-   - Unsupervised **Isolation Forest** fitted on legitimate baseline flow distributions.
-   - Strictly enforces temporal boundaries: calculates account baselines only from transactions strictly prior to the assessment timestamp.
-   - Transparent score mapping: maps raw decision score $s_{raw}$ via $\text{clip}\left(\frac{0.30 - s_{raw}}{0.50} \times 100, 0, 100\right)$ to a 0–100 risk score.
-   - **Cold-Start Policy**: Accounts with $< 3$ prior transactions apply a neutral baseline score ($25.0$) with explicit status `"fallback"` and policy documentation.
+2. **Behavioural Anomaly Detector (`BehaviouralAnomalyDetector`, `v2.0.0`):**
+   - Unsupervised **Isolation Forest** fitted on strictly chronological non-cold-start normal rolling features from `AnomalyFeatureExtractor` + validation Platt calibration (`brier_score=0.1293`).
+   - **Cold-Start Policy (`< 3` prior events):** Never fabricates scores; returns `status="insufficient_history"`, `score=None`, letting fusion rebalance weights cleanly.
+   - See [Model Card](docs/MODEL_CARD_ANOMALY_DETECTOR.md).
 
-3. **Graph Neural Network (`MessagePassingGNN`)**:
-   - Built on **PyTorch Geometric (PyG)**.
-   - Accounts represented as nodes with directed transfer edges.
-   - Message passing layer with an **Edge-Scoring Head** evaluating transaction edges directly.
-   - Preserves `transaction_id` on every scored edge for traceability.
-   - Identifies suspicious topological motifs: `cycle`, `fan-in`, `fan-out`, and `rapid-pass-through`.
-   - Handles empty edge sets, malformed graphs, and runs on CPU inference.
+3. **Multi-Level PyG GNN (`MultiLevelPyGGNN`, `v2.0.0`):**
+   - Built with **PyTorch Geometric** (`3` bidirectional `TransformerConv(edge_dim=...)` layers with residual skips, `LayerNorm`, `Dropout(0.15)`).
+   - Supervises and returns all three hierarchical levels plus learned fusion (`L1` 1-hop node mule head, `L2` edge suspicion head, `L3` `k=3` subgraph pooled readout via `global_mean_pool` + `global_max_pool`), scaled on `train` only and Platt calibrated on `val`.
+   - Consumes causal `k=3` neighborhoods without `is_mule` leakage or constant edge placeholders.
+   - See [Model Card](docs/MODEL_CARD_GNN.md).
 
-4. **Multi-Modal Risk Fusion Pipeline**:
-   - Combines transaction-level risk ($40\%$), behavioural anomaly ($20\%$), and GNN graph structure ($40\%$) into unified decision intelligence.
+4. **NetworkX Rule Engine & Risk Fusion (`GraphRuleEngine` + `FullRiskFusionEngine`, `v2.0.0`):**
+   - `GraphRuleEngine` detects simple cycles (`3..5` accounts without shared-`visited` bugs), time-windowed `fan-in` / `fan-out`, time+amount `rapid-pass-through`, `layered-chain` (`3..7` hops), and `high-velocity` bursts with TypeScript parity (`backend/src/services/csv-analysis.ts`).
+   - Fusion outputs `LOW` / `MEDIUM` / `HIGH` bands (`Monitor` / `Review` / `Investigation Alert`) with signal-driven explanations (`100%` explanation coverage on flagged test alerts).
+   - See [Model Card](docs/MODEL_CARD_RISK_FUSION.md).
 
 ---
 
-## 2. Shared API Contracts & Schemas
-
-### Contract Principles
-- **0–100 Presentation Scores**: Scores are numeric `0.0` to `100.0` ONLY when an active model produces a valid prediction.
-- **Unavailable State Semantics**: If a model is offline or uninitialized, status is `"unavailable"` and score is `null` (`None`). **An unavailable score is never represented as zero.**
-- **Interoperability**: Schemas support both backend snake_case (`transaction_id`, `sender_id`, `receiver_id`) and frontend camelCase (`id`, `senderAccountId`, `receiverAccountId`).
-
-### Endpoints
+## 2. Endpoints
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` | System health check and model availability telemetry |
-| `POST` | `/predict/transaction` | Supervised transaction risk scoring |
-| `POST` | `/predict/anomaly` | Account behavioral anomaly detection (Isolation Forest) |
-| `POST` | `/predict/gnn` | Structural graph neural network risk scoring (PyTorch Geometric) |
-| `POST` | `/evaluate` | Multi-model comparative offline evaluation pipeline |
+| `GET` | `/health` | System health check, model registry versions, dataset & seed metadata |
+| `POST` | `/predict/transaction` | Calibrated XGBoost transaction risk scoring + feature attribution |
+| `POST` | `/predict/anomaly` | Chronological rolling Isolation Forest (`insufficient_history` if `<3` events) |
+| `POST` | `/predict/gnn` | Multi-level `L1`/`L2`/`L3` bidirectional PyG GNN scoring on `k=3` subgraphs |
+| `POST` | `/rules/analyze` | Deterministic NetworkX graph rule analysis + structural features |
+| `POST` | `/evaluate` | Comparative benchmark metrics, depth/level ablations, and per-pattern recall |
 
 ---
 
-## 3. Measured Evaluation Metrics
+## 3. Measured Held-Out Evaluation Metrics
 
-Measured on leakage-partitioned test evaluation sets:
+Executed by `python -u scripts/evaluate_all.py --seed 42 --split test` (`data/v2/test_transactions.csv`, `n=7,500`, `pos=1,340`, `neg=6,160`; Anomaly evaluated on `6,226` non-cold-start rows). Source files: [`reports/metrics.json`](../reports/metrics.json), [`reports/gnn_depth_ablation.json`](../reports/gnn_depth_ablation.json), [`reports/gnn_level_ablation.json`](../reports/gnn_level_ablation.json).
 
-| Model | Precision | Recall | F1 Score | ROC-AUC | PR-AUC | False-Positive Rate | Latency (p50) |
-|---|---|---|---|---|---|---|---|
-| **Logistic Regression (Baseline)** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.40 ms |
-| **Random Forest Classifier** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 0.40 ms |
-| **Isolation Forest (Anomaly)** | 0.6845 | 1.0000 | 0.8127 | 1.0000 | 1.0000 | 0.0764 | 0.23 ms |
-| **Transaction ML + Anomaly** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 2.10 ms |
-| **PyTorch Geometric GNN** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 2.80 ms |
-| **Full Risk Fusion Engine** | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 4.90 ms |
+| Configuration | Precision | Recall | F1 | ROC-AUC | PR-AUC | FPR | Brier | Latency p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Rules Only (NetworkX, thr=10)** | 0.4087 | 0.4963 | 0.4483 | 0.6634 | 0.3822 | 0.1562 | 0.1893 | 4.221 / 14.517 |
+| **Transaction ML (XGBoost)** | 0.8594 | 0.7433 | 0.7971 | 0.9672 | 0.8935 | 0.0265 | 0.0505 | 0.765 / 2.095 |
+| **Isolation Forest (non-cold-start)** | 0.6199 | 0.2650 | 0.3713 | 0.7974 | 0.5201 | 0.0408 | 0.1293 | 10.699 / 13.752 |
+| **Transaction ML + Anomaly** | 0.9072 | 0.6493 | 0.7569 | 0.9556 | 0.8845 | 0.0144 | 0.0576 | 11.464 / 15.847 |
+| **Transaction ML + Graph Features** | 0.8491 | 0.7851 | 0.8158 | 0.9721 | 0.9065 | 0.0304 | 0.0478 | 6.663 / 19.068 |
+| **Multi-Level PyG GNN (L=3)** | 0.7673 | 0.8045 | 0.7854 | 0.9659 | 0.8687 | 0.0531 | 0.0566 | 1.755 / 2.872 |
+| **Full Risk Fusion (Doc 40/20/40)** | 0.9458 | 0.7157 | 0.8148 | 0.9754 | 0.9296 | 0.0089 | 0.0488 | 13.219 / 18.719 |
+| **Full Risk Fusion (Learned Stacker)** | 0.9458 | 0.7299 | 0.8239 | 0.9797 | 0.9344 | 0.0091 | 0.0429 | 17.440 / 33.236 |
+
+### GNN Depth Ablation (`reports/gnn_depth_ablation.json`)
+| Layers (hops) | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier | Cycle Recall | Fan-In Recall |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `1` | 0.7689 | 0.8045 | 0.7863 | 0.9652 | 0.8744 | 0.0582 | 0.7580 | 0.8105 |
+| `2` | 0.7428 | 0.8082 | 0.7741 | 0.9613 | 0.8482 | 0.0629 | 0.7707 | 0.8316 |
+| `3` *(default)* | 0.7673 | 0.8045 | 0.7854 | 0.9659 | 0.8687 | 0.0566 | 0.7771 | 0.8386 |
+| `4` | 0.7627 | 0.7843 | 0.7734 | 0.9611 | 0.8513 | 0.0620 | 0.7643 | 0.8316 |
 
 ---
 
-## 4. Local Execution & CPU Requirements
+## 4. Setup & Reproducible Training / Evaluation
 
-### System Requirements
-- **OS**: Windows, Linux, or macOS.
-- **CPU**: 2+ cores (CPU inference optimized for low latency without requiring a dedicated GPU).
-- **RAM**: Minimum 4 GB, 8 GB recommended.
-- **Python**: 3.10 – 3.14.
-
-### Setup Instructions
-
-1. **Install Dependencies**:
 ```bash
+cd ai-service
 python -m pip install -r requirements.txt
+
+# 1. Generate versioned synthetic graph dataset (50,000 tx, 5,000 accounts)
+python -m app.data.generator --scale 1.0 --seed 42
+
+# 2. Train & calibrate Tabular + Anomaly models
+python scripts/train_prompt_2a2.py --seed 42
+
+# 3. Train & calibrate 3-layer MultiLevelPyGGNN
+python -u scripts/train_prompt_2a3.py --seed 42 --num-layers 3
+
+# 4. Run full 5-config benchmark, ablations, & generate /reports
+python -u scripts/evaluate_all.py --seed 42 --split test
+
+# 5. Launch AI Service & run tests
+python -m pytest tests/ -v --tb=short
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
-
-2. **Environment Variables**:
-Create `.env` from `.env.example`:
-```ini
-APP_HOST=0.0.0.0
-APP_PORT=8001
-DEBUG=false
-LOG_LEVEL=INFO
-REQUEST_TIMEOUT_SECONDS=5.0
-```
-
-3. **Train Models (Deterministic Reproducibility)**:
-```bash
-# Train Transaction Classifier & Anomaly Detector
-python scripts/train_prompt_2a2.py
-
-# Train PyTorch Geometric GNN
-python scripts/train_prompt_2a3.py
-```
-
-4. **Launch AI Service**:
-```bash
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
-```
-
-5. **Run Test Suite**:
-```bash
-python -m pytest tests/ -v
-```
-
----
-
-## 5. Integration Guide for Backend & Frontend
-
-### Frontend / Backend Integration Workflow
-1. The React frontend submits transactions to the Node.js backend.
-2. The Node.js backend calls `POST /predict/transaction`, `POST /predict/anomaly`, and `POST /predict/gnn` concurrently with bounded timeouts.
-3. If an AI endpoint is unreachable or returns `status: "unavailable"`, the backend safely records `componentScores[model]: null` (never 0), applies rule fallback, and proceeds without crashing.
-4. When risk exceeds threshold ($\ge 75$), the backend triggers case creation and emits Socket.IO updates to the React dashboard.

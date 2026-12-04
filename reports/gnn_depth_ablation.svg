@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" role="img" aria-label="GNN Depth Ablation (1 vs 2 vs 3 vs 4 Message-Passing Layers)">
+  <style>text { font-family: system-ui, -apple-system, sans-serif; fill: #1f2937; } .axis { stroke: #9ca3af; stroke-width: 1; } .grid { stroke: #e5e7eb; stroke-width: 1; stroke-dasharray: 3,3; } .title { font-size: 15px; font-weight: 600; } .label { font-size: 11px; fill: #4b5563; } .legend { font-size: 11px; }</style>
+  <rect x="0" y="0" width="760" height="440" fill="#ffffff"/>
+  <text x="24" y="28" class="title">GNN Depth Ablation (1 vs 2 vs 3 vs 4 Message-Passing Layers)</text>
+  <line x1="68" y1="384.0" x2="530" y2="384.0" class="grid"/>
+  <line x1="68.0" y1="52" x2="68.0" y2="384" class="grid"/>
+  <text x="68.0" y="402" text-anchor="middle" class="label">1.00</text>
+  <text x="60" y="388.0" text-anchor="end" class="label">0.72</text>
+  <line x1="68" y1="301.0" x2="530" y2="301.0" class="grid"/>
+  <line x1="183.5" y1="52" x2="183.5" y2="384" class="grid"/>
+  <text x="183.5" y="402" text-anchor="middle" class="label">1.75</text>
+  <text x="60" y="305.0" text-anchor="end" class="label">0.79</text>
+  <line x1="68" y1="218.0" x2="530" y2="218.0" class="grid"/>
+  <line x1="299.0" y1="52" x2="299.0" y2="384" class="grid"/>
+  <text x="299.0" y="402" text-anchor="middle" class="label">2.50</text>
+  <text x="60" y="222.0" text-anchor="end" class="label">0.86</text>
+  <line x1="68" y1="135.0" x2="530" y2="135.0" class="grid"/>
+  <line x1="414.5" y1="52" x2="414.5" y2="384" class="grid"/>
+  <text x="414.5" y="402" text-anchor="middle" class="label">3.25</text>
+  <text x="60" y="139.0" text-anchor="end" class="label">0.93</text>
+  <line x1="68" y1="52.0" x2="530" y2="52.0" class="grid"/>
+  <line x1="530.0" y1="52" x2="530.0" y2="384" class="grid"/>
+  <text x="530.0" y="402" text-anchor="middle" class="label">4.00</text>
+  <text x="60" y="56.0" text-anchor="end" class="label">1.00</text>
+  <rect x="68" y="52" width="462" height="332" fill="none" class="axis"/>
+  <text x="299.0" y="426" text-anchor="middle" class="label">Number of Message-Passing Layers (hops)</text>
+  <text x="18" y="218.0" text-anchor="middle" transform="rotate(-90 18 218.0)" class="label">Held-Out Test Metric</text>
+  <polyline fill="none" stroke="#0f766e" stroke-width="2.2" points="68.0,93.3 222.0,97.9 376.0,92.4 530.0,98.1"/>
+  <line x1="546" y1="62" x2="564" y2="62" stroke="#0f766e" stroke-width="2.5"/>
+  <text x="570" y="66" class="legend">ROC-AUC</text>
+  <polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="68.0,200.9 222.0,232.0 376.0,207.7 530.0,228.3"/>
+  <line x1="546" y1="84" x2="564" y2="84" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="570" y="88" class="legend">PR-AUC</text>
+  <polyline fill="none" stroke="#d97706" stroke-width="2.2" points="68.0,305.4 222.0,319.9 376.0,306.5 530.0,320.7"/>
+  <line x1="546" y1="106" x2="564" y2="106" stroke="#d97706" stroke-width="2.5"/>
+  <text x="570" y="110" class="legend">F1 Score</text>
+</svg>

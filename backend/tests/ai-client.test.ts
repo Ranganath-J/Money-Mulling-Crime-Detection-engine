@@ -38,6 +38,7 @@ describe('AI scoring integration', () => {
     expect(result.assessment).toMatchObject({
       status: 'available',
       finalScore: 70,
+      riskBand: 'MEDIUM',
       category: 'Review',
       componentScores: {
         transaction_classifier: 50,
@@ -45,6 +46,7 @@ describe('AI scoring integration', () => {
         gnn_detector: 100
       }
     });
+    expect(result.assessment.reasons.some((r) => r.includes('Elevated AI risk fusion (MEDIUM 70.0/100)'))).toBe(true);
     expect(result.assessment.graphFindings).toContain('cycle');
     expect(result.aiErrors).toEqual([]);
   });
@@ -75,5 +77,35 @@ describe('AI scoring integration', () => {
     expect(result.assessment.status).toBe('partial');
     expect(result.assessment.finalScore).toBe(60);
     expect(result.assessment.componentScores.anomaly_detector).toBeNull();
+  });
+
+  it('reweights when anomaly returns insufficient_history and sends account_age_days=0 for new accounts', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/predict/transaction')) return prediction('available', 30);
+      if (url.endsWith('/predict/anomaly')) {
+        return prediction('insufficient_history', null, {
+          is_cold_start: true,
+          reasons: ['Insufficient prior account history (0 < 3 events)']
+        });
+      }
+      return prediction('available', 50, {
+        level_scores: { l1_node: 41.2, l2_edge: 52.4, l3_subgraph: 48.9, final_gnn: 50.0 }
+      });
+    });
+
+    const result = await assessTransaction(transaction, []);
+
+    const txCallBody = JSON.parse(String((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.body));
+    expect(txCallBody.context.account_age_days).toBe(0);
+    expect(result.assessment.status).toBe('available');
+    expect(result.assessment.finalScore).toBe(40);
+    expect(result.assessment.componentScores.anomaly_detector).toBeNull();
+    expect(result.assessment.gnnLevels).toEqual({
+      l1_node: 41.2,
+      l2_edge: 52.4,
+      l3_subgraph: 48.9
+    });
+    expect(result.aiErrors).toEqual([]);
   });
 });

@@ -1,0 +1,174 @@
+{
+  "dataset_version": "v2-seed42-scale1.0",
+  "generator_version": "2.0.0",
+  "seed": 42,
+  "scale": 1.0,
+  "split_logic": "disjoint_entity_ring_partitions_and_non_overlapping_temporal_windows",
+  "totals": {
+    "transactions": 50000,
+    "suspicious_transactions": 8989,
+    "normal_transactions": 41011,
+    "suspicious_rate": 0.1798,
+    "customers": 3600,
+    "accounts": 5000,
+    "mule_accounts": 936,
+    "merchants": 400,
+    "devices": 2751
+  },
+  "relation_counts": {
+    "OWNS": 5000,
+    "USES": 7042,
+    "PAYS": 20192,
+    "TRANSFER": 50000
+  },
+  "splits": {
+    "train": {
+      "file": "train_transactions.csv",
+      "time_window_utc": {
+        "start": "2026-07-01T00:00:00+00:00",
+        "end": "2026-08-12T00:00:00+00:00"
+      },
+      "transaction_count": 35000,
+      "suspicious_count": 6271,
+      "normal_count": 28729,
+      "suspicious_rate": 0.1792,
+      "account_count": 3500,
+      "mule_account_count": 657,
+      "customer_count": 2520,
+      "merchant_count": 280,
+      "device_count": 1925,
+      "scenario_counts": {
+        "cycle": 175,
+        "fan_in": 175,
+        "fan_out": 175,
+        "layered_chain": 175,
+        "rapid_pass_through": 175,
+        "mixed": 175
+      },
+      "transaction_pattern_counts": {
+        "normal": 28729,
+        "cycle": 696,
+        "fan_in": 1260,
+        "fan_out": 1184,
+        "layered_chain": 1038,
+        "rapid_pass_through": 443,
+        "mixed": 1650
+      },
+      "layered_chain_hop_range": {
+        "min": 5,
+        "max": 7
+      },
+      "normal_archetype_counts": {
+        "salary": 2308,
+        "rent": 2403,
+        "merchant_payment": 7623,
+        "family_transfer": 2872,
+        "high_volume_business": 3449,
+        "new_account_normal": 2837,
+        "round_amount_legit": 1638,
+        "everyday_p2p": 5599
+      }
+    },
+    "val": {
+      "file": "val_transactions.csv",
+      "time_window_utc": {
+        "start": "2026-08-12T00:00:00+00:00",
+        "end": "2026-08-21T00:00:00+00:00"
+      },
+      "transaction_count": 7500,
+      "suspicious_count": 1378,
+      "normal_count": 6122,
+      "suspicious_rate": 0.1837,
+      "account_count": 750,
+      "mule_account_count": 137,
+      "customer_count": 540,
+      "merchant_count": 60,
+      "device_count": 413,
+      "scenario_counts": {
+        "cycle": 38,
+        "fan_in": 38,
+        "fan_out": 38,
+        "layered_chain": 38,
+        "rapid_pass_through": 38,
+        "mixed": 38
+      },
+      "transaction_pattern_counts": {
+        "normal": 6122,
+        "cycle": 154,
+        "fan_in": 292,
+        "fan_out": 255,
+        "layered_chain": 233,
+        "rapid_pass_through": 93,
+        "mixed": 351
+      },
+      "layered_chain_hop_range": {
+        "min": 5,
+        "max": 7
+      },
+      "normal_archetype_counts": {
+        "salary": 263,
+        "rent": 530,
+        "merchant_payment": 1683,
+        "family_transfer": 612,
+        "high_volume_business": 741,
+        "new_account_normal": 659,
+        "round_amount_legit": 349,
+        "everyday_p2p": 1285
+      }
+    },
+    "test": {
+      "file": "test_transactions.csv",
+      "time_window_utc": {
+        "start": "2026-08-21T00:00:00+00:00",
+        "end": "2026-08-30T00:00:00+00:00"
+      },
+      "transaction_count": 7500,
+      "suspicious_count": 1340,
+      "normal_count": 6160,
+      "suspicious_rate": 0.1787,
+      "account_count": 750,
+      "mule_account_count": 142,
+      "customer_count": 540,
+      "merchant_count": 60,
+      "device_count": 413,
+      "scenario_counts": {
+        "cycle": 38,
+        "fan_in": 38,
+        "fan_out": 38,
+        "layered_chain": 38,
+        "rapid_pass_through": 38,
+        "mixed": 38
+      },
+      "transaction_pattern_counts": {
+        "normal": 6160,
+        "cycle": 157,
+        "fan_in": 285,
+        "fan_out": 221,
+        "layered_chain": 228,
+        "rapid_pass_through": 91,
+        "mixed": 358
+      },
+      "layered_chain_hop_range": {
+        "min": 5,
+        "max": 7
+      },
+      "normal_archetype_counts": {
+        "salary": 253,
+        "rent": 500,
+        "merchant_payment": 1798,
+        "family_transfer": 616,
+        "high_volume_business": 742,
+        "new_account_normal": 660,
+        "round_amount_legit": 365,
+        "everyday_p2p": 1226
+      }
+    }
+  },
+  "file_hashes": {
+    "train_transactions.csv": "38a5a9b4c8ef155cf535e0d40c65cd9b85a4f3da661af7882bcac6b24403b2e8",
+    "val_transactions.csv": "26ee79e848c470ea74c51a5054d0cad5c0fe05dca152df42dff12b35f5209113",
+    "test_transactions.csv": "73c74f9ba8167b89acd717abe7c5256b4c2225920d13536611ef5674c2a59b21",
+    "entities.json": "d52143a221ed8a0c532f1620f1ad2b4b1deb9962f6f0e001bb54017a6c779173",
+    "relations.json": "eda39a11e8b60c7060941280ec0b461114fe27b1913892a1115d71d7b9e259dd"
+  }
+}

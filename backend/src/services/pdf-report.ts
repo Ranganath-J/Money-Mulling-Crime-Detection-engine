@@ -162,7 +162,7 @@ function formatComponentScores(scores: Record<string, number | null> | undefined
   const anom = scores.anomaly_detector;
   const gnn = scores.gnn_detector;
   const part = (label: string, val: number | null | undefined) =>
-    `${label}:${val == null ? 'N/A' : val.toFixed(0)}`;
+    `${label}:${val == null ? 'N/A' : val.toFixed(1)}`;
   return `${part('TX', tx)} | ${part('Anom', anom)} | ${part('GNN', gnn)}`;
 }
 

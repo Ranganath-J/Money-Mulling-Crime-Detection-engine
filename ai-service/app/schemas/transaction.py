@@ -23,8 +23,8 @@ class TransactionContext(BaseModel):
         description="Ratio of funds in to funds out in previous 24h"
     )
     account_age_days: Optional[int] = Field(
-        default=30,
-        description="Sender account lifetime in days"
+        default=0,
+        description="Observed sender account age in days (0 if no prior history)"
     )
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")

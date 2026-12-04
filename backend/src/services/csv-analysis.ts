@@ -21,7 +21,7 @@ export const PATTERN_THRESHOLDS = {
   passThroughAmountTolerance: env.GRAPH_PASS_THROUGH_AMOUNT_TOLERANCE,
   passThroughComparisons: 1_000_000,
   layeredChainMinHops: 3,
-  layeredChainMaxHops: 5,
+  layeredChainMaxHops: 7,
   highVelocityWindowHours: env.GRAPH_HIGH_VELOCITY_WINDOW_HOURS,
   highVelocityTransactionThreshold: env.GRAPH_HIGH_VELOCITY_TRANSFER_THRESHOLD,
   highVelocityAmountThreshold: env.GRAPH_HIGH_VELOCITY_AMOUNT_THRESHOLD,
@@ -45,6 +45,7 @@ export type CsvTransaction = {
   timestamp: string;
   storageTimestamp: string;
   sourceTimestamp: string;
+  channel?: string;
 };
 
 export class CsvInputError extends Error {
@@ -141,6 +142,7 @@ export function parseCsv(buffer: Buffer): {
     throw new CsvInputError(`Missing required CSV columns: ${missingHeaders.join(', ')}.`, 400, 'MISSING_HEADERS');
   }
   const indices = Object.fromEntries(requiredHeaders.map((header) => [header, headerValues.indexOf(header)])) as Record<typeof requiredHeaders[number], number>;
+  const channelIndex = headerValues.indexOf('channel');
   const seenIds = new Set<string>();
   const transactions: CsvTransaction[] = [];
   const validationErrors: CsvValidationError[] = [];
@@ -153,6 +155,8 @@ export function parseCsv(buffer: Buffer): {
     const receiverAccountId = values[2] ?? '';
     const amountText = values[3] ?? '';
     const sourceTimestamp = values[4] ?? '';
+    const rawChannel = channelIndex >= 0 ? (record[channelIndex] ?? '').trim().toLowerCase() : '';
+    const channel = rawChannel && validIdentifier(rawChannel) ? rawChannel.slice(0, 40) : undefined;
     const errors: string[] = [];
     if (!record.some((value) => value.trim())) {
       errors.push('Row is empty.');
@@ -187,7 +191,8 @@ export function parseCsv(buffer: Buffer): {
       amount: Number(amountText),
       timestamp: timestamp!.normalized,
       storageTimestamp: timestamp!.storage,
-      sourceTimestamp
+      sourceTimestamp,
+      ...(channel ? { channel } : {})
     });
   });
 
@@ -579,6 +584,7 @@ export function analyzeGraph(
 
   const nodeStats = new Map<string, AnalysisGraphNode>();
   const riskTotals = new Map<string, { total: number; count: number }>();
+  const componentTotals = new Map<string, Map<string, { total: number; count: number }>>();
   const getNode = (id: string): AnalysisGraphNode => {
     const existing = nodeStats.get(id);
     if (existing) return existing;
@@ -613,22 +619,37 @@ export function analyzeGraph(
         aggregate.count++;
         riskTotals.set(node.id, aggregate);
       }
+      const nodeCompTotals = componentTotals.get(node.id) ?? new Map<string, { total: number; count: number }>();
       for (const [component, componentScore] of Object.entries(edge.assessment.componentScores)) {
         if (componentScore === null) continue;
-        node.componentScores[component] = Math.max(node.componentScores[component] ?? 0, componentScore);
+        const agg = nodeCompTotals.get(component) ?? { total: 0, count: 0 };
+        agg.total += componentScore;
+        agg.count++;
+        nodeCompTotals.set(component, agg);
       }
+      componentTotals.set(node.id, nodeCompTotals);
       nodeStats.set(node.id, node);
     }
   }
-  const nodes = [...nodeStats.values()].map((node) => ({
-    ...node,
-    incomingAmount: Math.round(node.incomingAmount * 100) / 100,
-    outgoingAmount: Math.round(node.outgoingAmount * 100) / 100,
-    riskScore: riskTotals.has(node.id)
-      ? Math.round((riskTotals.get(node.id)!.total / riskTotals.get(node.id)!.count) * 10) / 10
-      : null,
-    patternCount: patternsByAccount.get(node.id)?.length ?? 0
-  })).sort((a, b) => a.id.localeCompare(b.id));
+  const nodes = [...nodeStats.values()].map((node) => {
+    const averagedComponents: Record<string, number | null> = {};
+    const nodeCompTotals = componentTotals.get(node.id);
+    if (nodeCompTotals) {
+      for (const [component, agg] of nodeCompTotals.entries()) {
+        averagedComponents[component] = Math.round((agg.total / agg.count) * 10) / 10;
+      }
+    }
+    return {
+      ...node,
+      incomingAmount: Math.round(node.incomingAmount * 100) / 100,
+      outgoingAmount: Math.round(node.outgoingAmount * 100) / 100,
+      riskScore: riskTotals.has(node.id)
+        ? Math.round((riskTotals.get(node.id)!.total / riskTotals.get(node.id)!.count) * 10) / 10
+        : null,
+      componentScores: averagedComponents,
+      patternCount: patternsByAccount.get(node.id)?.length ?? 0
+    };
+  }).sort((a, b) => a.id.localeCompare(b.id));
   const graphEdges: AnalysisGraphEdge[] = edges.map((edge) => ({
     id: edge.id,
     source: edge.senderAccountId,

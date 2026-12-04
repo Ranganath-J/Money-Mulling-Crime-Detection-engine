@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-12-04T11:42:57.286657+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "val",
+  "sample_count": 7500,
+  "positive_count": 1378,
+  "confusion_matrices": {
+    "rules_only": {
+      "tn": 5052,
+      "fp": 1070,
+      "fn": 624,
+      "tp": 754
+    },
+    "transaction_classifier": {
+      "tn": 5900,
+      "fp": 222,
+      "fn": 288,
+      "tp": 1090
+    },
+    "anomaly_detector": {
+      "tn": 4792,
+      "fp": 144,
+      "fn": 969,
+      "tp": 311
+    },
+    "transaction_ml_plus_anomaly": {
+      "tn": 5992,
+      "fp": 130,
+      "fn": 425,
+      "tp": 953
+    },
+    "ml_plus_graph_features": {
+      "tn": 5886,
+      "fp": 236,
+      "fn": 235,
+      "tp": 1143
+    },
+    "gnn_detector": {
+      "tn": 5742,
+      "fp": 380,
+      "fn": 226,
+      "tp": 1152
+    },
+    "combined_fusion_model": {
+      "tn": 6030,
+      "fp": 92,
+      "fn": 320,
+      "tp": 1058
+    },
+    "full_system_learned_fusion": {
+      "tn": 6027,
+      "fp": 95,
+      "fn": 291,
+      "tp": 1087
+    }
+  }
+}

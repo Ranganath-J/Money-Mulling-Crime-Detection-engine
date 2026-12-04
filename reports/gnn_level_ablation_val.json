@@ -1,0 +1,38 @@
+{
+  "timestamp": "2026-12-04T11:42:57.286657+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "val",
+  "sample_count": 7500,
+  "positive_count": 1378,
+  "level_ablation": [
+    {
+      "level_config": "L2 only (Edge head)",
+      "precision": 0.7419,
+      "recall": 0.828,
+      "f1": 0.7826,
+      "roc_auc": 0.9651,
+      "pr_auc": 0.8611,
+      "brier_score": 0.0594
+    },
+    {
+      "level_config": "L1 + L2 (Node + Edge)",
+      "precision": 0.6382,
+      "recall": 0.9216,
+      "f1": 0.7542,
+      "roc_auc": 0.9651,
+      "pr_auc": 0.8614,
+      "brier_score": 0.0742
+    },
+    {
+      "level_config": "L1 + L2 + L3 (Full Multi-Level Fusion)",
+      "precision": 0.752,
+      "recall": 0.836,
+      "f1": 0.7918,
+      "roc_auc": 0.9669,
+      "pr_auc": 0.8735,
+      "brier_score": 0.058
+    }
+  ]
+}

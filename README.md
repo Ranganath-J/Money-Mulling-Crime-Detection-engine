@@ -55,14 +55,14 @@ The project is therefore closer to an applied intelligence system than a toy mod
                │                  │                  │
                ▼                  ▼                  ▼
   ┌────────────────────┐  ┌────────────────────┐  ┌────────────────────┐
-  │ Transaction Model  │  │ Behavioural Model  │  │ Graph GNN Model     │
-  │ Logistic / RF      │  │ Isolation Forest   │  │ Message-passing    │
+  │ Transaction Model  │  │ Behavioural Model  │  │ Multi-Level PyG    │
+  │ Calibrated XGBoost │  │ Isolation Forest   │  │ GNN + NX Rules     │
   └────────────────────┘  └────────────────────┘  └────────────────────┘
                │                  │                  │
                └──────────────────┼──────────────────┘
                                   ▼
                      ┌────────────────────────────┐
-                     │ Risk fusion + explanations │
+                     │ Validated Fusion & Reasons │
                      └────────────────────────────┘
 ```
 
@@ -152,57 +152,20 @@ The service is organized into:
 
 ### 6.1 Transaction classifier
 
-This model is trained to detect suspicious monetary transfers using transaction-level features such as amount, timing, account activity, and transfer context.
-
-Typical features include:
-
-- amount magnitude
-- normalized amount behavior
-- time-of-day and weekday patterns
-- recent account velocity
-- ratio-based flow features
-- account age and history context
-
-The model is designed to produce an interpretable score and reasons that help explain why a transaction was flagged.
+This model (`XGBClassifier` selected over Logistic Regression and Random Forest by validation PR-AUC, Platt calibrated) estimates suspicious transfer risk using transaction attributes and strictly prior account context (defaulting empty-history `account_age_days` to `0`).
 
 ### 6.2 Behavioral anomaly detector
 
-Unlike the supervised classifier, the anomaly model focuses on unusual account behavior rather than only a single transaction.
+An unsupervised **Isolation Forest** fitted via chronological rolling histories (`AnomalyFeatureExtractor`), Platt calibrated on validation data. Accounts with `< 3` prior transactions report `insufficient_history` (`score=null`) rather than synthetic defaults, allowing downstream fusion to rebalance weights cleanly.
 
-This module looks at whether the sender or account has unusual patterns in:
+### 6.3 Multi-level PyG GNN and deterministic rules
 
-- historical transfer magnitude
-- recent transaction velocity
-- inflow/outflow imbalance
-- deviations from its own baseline
+- **NetworkX Rule Engine (`GraphRuleEngine`):** Detects directed cycles (`3..5` accounts), time-windowed `fan-in` / `fan-out`, time-and-amount-aware `rapid-pass-through`, `layered-chain` (`3..7` hops), and `high-velocity` bursts with full TypeScript ↔ Python parity across both live `POST /api/transactions` and batch CSV pipelines.
+- **Multi-Level GNN (`MultiLevelPyGGNN`):** `3` bidirectional PyTorch Geometric `TransformerConv` layers (`k=3` causal ego-subgraphs fetched iteratively from PostgreSQL) supervising `L1` node mule probability, `L2` edge suspicion, and `L3` subgraph pooled readout fused into a calibrated graph score (`0.9659` test ROC-AUC, `0.0566` Brier).
 
-It is especially useful when suspicious activity does not behave like a typical transaction but instead resembles a changed account pattern over time.
+### 6.4 Risk fusion & reproducible evaluation
 
-### 6.3 Graph neural network and network topology detection
-
-A key strength of the project is the use of graph-based analysis. Financial flows are naturally modeled as a directed network where accounts are nodes and transfers are edges.
-
-The GNN component evaluates suspicious network structure such as:
-
-- cycles
-- fan-in behavior
-- fan-out behavior
-- pass-through chains
-- rapid transfer patterns
-
-This is important because money-muling schemes often rely on layered flows and circular movement designed to conceal the true source and destination of funds.
-
-### 6.4 Risk fusion
-
-The system combines the outputs of the component models into a final fused risk signal. In this project, the emphasis is on explainability and practical scoring rather than purely maximizing a single model score.
-
-The fusion logic is conceptually:
-
-- transaction classifier contributes a major share
-- anomaly detection adds behavioral context
-- graph analysis adds network context
-
-This is a realistic design for financial crime systems because different types of evidence are complementary.
+Component scores combine using documented weights (`40%` Transaction ML, `20%` Anomaly, `40%` GNN with dynamic reweighting) and a validation-learned logistic stacker, outputting `LOW` / `MEDIUM` / `HIGH` bands, investigation triage categories (`Monitor` / `Review` / `Investigation Alert`), and signal-driven explanations (`100%` coverage on flagged test alerts). Full benchmark tables, PR/ROC/reliability SVG plots, ablations, and confusion matrices live in [`reports/`](reports/evaluation_summary.md) and [`ai-service/MODEL_CARD.md`](ai-service/MODEL_CARD.md) (reproducible via `make eval`).
 
 ---
 

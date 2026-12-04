@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-03T19:24:32.339586+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "test",
+  "sample_count": 7500,
+  "positive_count": 1340,
+  "depth_ablation": [
+    {
+      "num_layers": 1,
+      "receptive_field_hops": 1,
+      "precision": 0.7689,
+      "recall": 0.8045,
+      "f1": 0.7863,
+      "roc_auc": 0.9652,
+      "pr_auc": 0.8744,
+      "brier_score": 0.0582,
+      "latency_p50_ms": 0.08,
+      "latency_p95_ms": 0.153,
+      "per_pattern_recall": {
+        "cycle": 0.758,
+        "fan_in": 0.8105,
+        "fan_out": 0.7738,
+        "layered_chain": 0.8026,
+        "rapid_pass_through": 0.7802,
+        "mixed": 0.8464
+      }
+    },
+    {
+      "num_layers": 2,
+      "receptive_field_hops": 2,
+      "precision": 0.7428,
+      "recall": 0.8082,
+      "f1": 0.7741,
+      "roc_auc": 0.9613,
+      "pr_auc": 0.8482,
+      "brier_score": 0.0629,
+      "latency_p50_ms": 0.096,
+      "latency_p95_ms": 0.144,
+      "per_pattern_recall": {
+        "cycle": 0.7707,
+        "fan_in": 0.8316,
+        "fan_out": 0.7511,
+        "layered_chain": 0.8202,
+        "rapid_pass_through": 0.7473,
+        "mixed": 0.8492
+      }
+    },
+    {
+      "num_layers": 3,
+      "receptive_field_hops": 3,
+      "precision": 0.7673,
+      "recall": 0.8045,
+      "f1": 0.7854,
+      "roc_auc": 0.9659,
+      "pr_auc": 0.8687,
+      "brier_score": 0.0566,
+      "latency_p50_ms": 0.084,
+      "latency_p95_ms": 0.104,
+      "per_pattern_recall": {
+        "cycle": 0.7771,
+        "fan_in": 0.8386,
+        "fan_out": 0.7376,
+        "layered_chain": 0.8026,
+        "rapid_pass_through": 0.7363,
+        "mixed": 0.8492
+      }
+    },
+    {
+      "num_layers": 4,
+      "receptive_field_hops": 4,
+      "precision": 0.7627,
+      "recall": 0.7843,
+      "f1": 0.7734,
+      "roc_auc": 0.9611,
+      "pr_auc": 0.8513,
+      "brier_score": 0.062,
+      "latency_p50_ms": 0.14,
+      "latency_p95_ms": 0.204,
+      "per_pattern_recall": {
+        "cycle": 0.7643,
+        "fan_in": 0.8316,
+        "fan_out": 0.724,
+        "layered_chain": 0.7763,
+        "rapid_pass_through": 0.7363,
+        "mixed": 0.8101
+      }
+    }
+  ]
+}

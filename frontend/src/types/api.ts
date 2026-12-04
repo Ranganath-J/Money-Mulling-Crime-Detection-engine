@@ -139,9 +139,35 @@ export interface AnalyticsEvaluationModel {
   roc_auc: number | null
   pr_auc: number | null
   false_positive_rate: number | null
+  brier_score?: number | null
+  ece?: number | null
   latency_p50_ms: number | null
   latency_p95_ms: number | null
   notes?: string | null
+}
+
+export interface GnnDepthAblationRow {
+  num_layers: number
+  receptive_field_hops?: number
+  precision: number
+  recall: number
+  f1: number
+  roc_auc: number
+  pr_auc: number
+  brier_score: number
+  latency_p50_ms: number | null
+  latency_p95_ms: number | null
+  per_pattern_recall?: Record<string, number | null>
+}
+
+export interface GnnLevelAblationRow {
+  level_config: string
+  precision: number
+  recall: number
+  f1: number
+  roc_auc: number
+  pr_auc: number
+  brier_score: number
 }
 
 export interface AnalyticsEvaluationReport {
@@ -151,7 +177,17 @@ export interface AnalyticsEvaluationReport {
   split: string
   feature_schema_version: string
   models_evaluated: Record<string, AnalyticsEvaluationModel>
-  comparison_summary?: Record<string, unknown>
+  comparison_summary?: {
+    models_evaluated_count?: number
+    total_models_registered?: number
+    evaluation_configuration?: {
+      explanation_coverage?: number | null
+      gnn_depth_ablation?: GnnDepthAblationRow[]
+      gnn_level_ablation?: GnnLevelAblationRow[]
+      per_pattern_recall?: Record<string, Record<string, number | null>>
+      weight_sensitivity?: Array<{ config: string; f1: number; roc_auc: number; pr_auc: number; brier_score: number }>
+    }
+  }
 }
 
 export interface AnalyticsResponse {

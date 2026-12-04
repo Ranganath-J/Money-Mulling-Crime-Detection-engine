@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader'
 import { Panel } from '../components/Panel'
 import { StateNotice } from '../components/StateNotice'
 import { apiDownloadBlob, apiRequest } from '../lib/apiClient'
+import { describeScoreCalculation } from '../lib/riskMath'
 import type {
   AnalysisAccount,
   AnalysisGraphEdge,
@@ -416,9 +417,9 @@ export function NetworkExplorerPage() {
                       <dt>Average incident AI risk</dt><dd>{riskLabel(selectedNode.riskScore)}</dd>
                       <dt>Pattern findings</dt><dd>{selectedNode.patternCount}</dd>
                     </dl>
-                    <h4>AI component scores</h4>
+                    <h4>AI component scores (incident average)</h4>
                     {Object.keys(selectedNode.componentScores).length
-                      ? <ul>{Object.entries(selectedNode.componentScores).map(([name, score]) =>                       <li key={name}>{name.replaceAll('_', ' ')}: {score == null ? 'not available' : `${score.toFixed(1)} / 100`}</li>)}</ul>
+                      ? <ul>{Object.entries(selectedNode.componentScores).map(([name, score]) => <li key={name}>{name.replaceAll('_', ' ')}: {score == null ? 'not available' : `${score.toFixed(1)} / 100`}</li>)}</ul>
                       : <p className="state-description">No AI component score is available for this account.</p>}
                     <h4>Related findings</h4>
                     <ul>{patterns.filter((pattern) => pattern.accountIds.includes(selectedNode.id)).map((pattern) => <li key={pattern.id}>{pattern.description}</li>)}</ul>
@@ -435,9 +436,29 @@ export function NetworkExplorerPage() {
                       <dt>Assessment status</dt><dd>{selectedEdge.riskAssessment.status ?? 'unknown'}</dd>
                     </dl>
                     <h4>Model component scores</h4>
-                    <ul>{Object.entries(selectedEdge.riskAssessment.componentScores ?? {}).map(([name, score]) => (
-                      <li key={name}>{name.replaceAll('_', ' ')}: {score == null ? 'not available' : `${score.toFixed(1)} / 100`}</li>
-                    ))}</ul>
+                    {(() => {
+                      const breakdown = describeScoreCalculation(
+                        selectedEdge.riskAssessment.componentScores,
+                        selectedEdge.riskAssessment.finalScore ?? null
+                      )
+                      return (
+                        <>
+                          <ul>{Object.entries(selectedEdge.riskAssessment.componentScores ?? {}).map(([name, score]) => {
+                            const activePct = breakdown.effectiveWeights[name]
+                            return (
+                              <li key={name}>
+                                {name.replaceAll('_', ' ')}
+                                {activePct !== undefined ? ` (${Math.round(activePct * 100)}% weight)` : ''}:{' '}
+                                {score == null ? 'not available' : `${score.toFixed(1)} / 100`}
+                              </li>
+                            )
+                          })}</ul>
+                          {breakdown.formulaText && (
+                            <p className="state-description">Calculation: {breakdown.formulaText}</p>
+                          )}
+                        </>
+                      )
+                    })()}
                     <h4>AI-provided reasons</h4>
                     {selectedEdge.riskAssessment.reasons?.length
                       ? <ul>{selectedEdge.riskAssessment.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>

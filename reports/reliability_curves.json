@@ -1,0 +1,619 @@
+{
+  "timestamp": "2026-12-03T19:24:32.339586+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "test",
+  "sample_count": 7500,
+  "positive_count": 1340,
+  "calibration": {
+    "rules_only": {
+      "brier_score": 0.1893,
+      "ece": 0.2115,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 1985,
+          "mean_predicted": 0.0,
+          "fraction_positive": 0.0761
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 0,
+          "mean_predicted": null,
+          "fraction_positive": null
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 1231,
+          "mean_predicted": 0.28,
+          "fraction_positive": 0.2258
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 2465,
+          "mean_predicted": 0.3695,
+          "fraction_positive": 0.0884
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 192,
+          "mean_predicted": 0.438,
+          "fraction_positive": 0.1458
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 4,
+          "mean_predicted": 0.5325,
+          "fraction_positive": 0.5
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 402,
+          "mean_predicted": 0.6638,
+          "fraction_positive": 0.1443
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 769,
+          "mean_predicted": 0.7572,
+          "fraction_positive": 0.4213
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 120,
+          "mean_predicted": 0.8473,
+          "fraction_positive": 0.6333
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 332,
+          "mean_predicted": 1.0,
+          "fraction_positive": 0.6175
+        }
+      ]
+    },
+    "transaction_classifier": {
+      "brier_score": 0.0505,
+      "ece": 0.0126,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 5477,
+          "mean_predicted": 0.0104,
+          "fraction_positive": 0.0204
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 396,
+          "mean_predicted": 0.1428,
+          "fraction_positive": 0.1616
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 190,
+          "mean_predicted": 0.2469,
+          "fraction_positive": 0.2684
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 165,
+          "mean_predicted": 0.3467,
+          "fraction_positive": 0.3576
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 113,
+          "mean_predicted": 0.4484,
+          "fraction_positive": 0.5133
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 120,
+          "mean_predicted": 0.5525,
+          "fraction_positive": 0.625
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 155,
+          "mean_predicted": 0.6468,
+          "fraction_positive": 0.6645
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 142,
+          "mean_predicted": 0.7528,
+          "fraction_positive": 0.7606
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 156,
+          "mean_predicted": 0.8563,
+          "fraction_positive": 0.8654
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 586,
+          "mean_predicted": 0.9729,
+          "fraction_positive": 0.9812
+        }
+      ]
+    },
+    "anomaly_detector": {
+      "brier_score": 0.1293,
+      "ece": 0.0293,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 1815,
+          "mean_predicted": 0.0759,
+          "fraction_positive": 0.0342
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 2251,
+          "mean_predicted": 0.1452,
+          "fraction_positive": 0.1399
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 948,
+          "mean_predicted": 0.2398,
+          "fraction_positive": 0.2932
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 424,
+          "mean_predicted": 0.3452,
+          "fraction_positive": 0.3679
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 254,
+          "mean_predicted": 0.4495,
+          "fraction_positive": 0.4213
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 204,
+          "mean_predicted": 0.5534,
+          "fraction_positive": 0.451
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 161,
+          "mean_predicted": 0.6481,
+          "fraction_positive": 0.6398
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 111,
+          "mean_predicted": 0.7444,
+          "fraction_positive": 0.7748
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 58,
+          "mean_predicted": 0.8395,
+          "fraction_positive": 0.8621
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 0,
+          "mean_predicted": null,
+          "fraction_positive": null
+        }
+      ]
+    },
+    "transaction_ml_plus_anomaly": {
+      "brier_score": 0.0576,
+      "ece": 0.0533,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 4747,
+          "mean_predicted": 0.0404,
+          "fraction_positive": 0.0158
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 996,
+          "mean_predicted": 0.1415,
+          "fraction_positive": 0.0934
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 402,
+          "mean_predicted": 0.241,
+          "fraction_positive": 0.2114
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 185,
+          "mean_predicted": 0.3478,
+          "fraction_positive": 0.4595
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 211,
+          "mean_predicted": 0.4492,
+          "fraction_positive": 0.6256
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 195,
+          "mean_predicted": 0.5502,
+          "fraction_positive": 0.6974
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 215,
+          "mean_predicted": 0.6539,
+          "fraction_positive": 0.8837
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 208,
+          "mean_predicted": 0.7497,
+          "fraction_positive": 0.976
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 212,
+          "mean_predicted": 0.8523,
+          "fraction_positive": 1.0
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 129,
+          "mean_predicted": 0.9331,
+          "fraction_positive": 1.0
+        }
+      ]
+    },
+    "ml_plus_graph_features": {
+      "brier_score": 0.0478,
+      "ece": 0.0191,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 5473,
+          "mean_predicted": 0.0065,
+          "fraction_positive": 0.0177
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 268,
+          "mean_predicted": 0.1483,
+          "fraction_positive": 0.1828
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 206,
+          "mean_predicted": 0.2465,
+          "fraction_positive": 0.1553
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 157,
+          "mean_predicted": 0.3465,
+          "fraction_positive": 0.3248
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 157,
+          "mean_predicted": 0.4476,
+          "fraction_positive": 0.3758
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 145,
+          "mean_predicted": 0.5511,
+          "fraction_positive": 0.5586
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 152,
+          "mean_predicted": 0.6487,
+          "fraction_positive": 0.625
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 179,
+          "mean_predicted": 0.7518,
+          "fraction_positive": 0.7654
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 231,
+          "mean_predicted": 0.8497,
+          "fraction_positive": 0.9177
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 532,
+          "mean_predicted": 0.9593,
+          "fraction_positive": 0.9906
+        }
+      ]
+    },
+    "gnn_detector": {
+      "brier_score": 0.0566,
+      "ece": 0.0262,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 5340,
+          "mean_predicted": 0.0051,
+          "fraction_positive": 0.0135
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 239,
+          "mean_predicted": 0.1471,
+          "fraction_positive": 0.159
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 175,
+          "mean_predicted": 0.2501,
+          "fraction_positive": 0.2114
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 169,
+          "mean_predicted": 0.3533,
+          "fraction_positive": 0.2959
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 172,
+          "mean_predicted": 0.4536,
+          "fraction_positive": 0.3779
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 196,
+          "mean_predicted": 0.5494,
+          "fraction_positive": 0.4541
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 282,
+          "mean_predicted": 0.6541,
+          "fraction_positive": 0.6099
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 525,
+          "mean_predicted": 0.7569,
+          "fraction_positive": 0.8248
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 402,
+          "mean_predicted": 0.8234,
+          "fraction_positive": 0.9552
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 0,
+          "mean_predicted": null,
+          "fraction_positive": null
+        }
+      ]
+    },
+    "combined_fusion_model": {
+      "brier_score": 0.0488,
+      "ece": 0.0626,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 4950,
+          "mean_predicted": 0.0303,
+          "fraction_positive": 0.0071
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 613,
+          "mean_predicted": 0.1407,
+          "fraction_positive": 0.0636
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 346,
+          "mean_predicted": 0.2487,
+          "fraction_positive": 0.1821
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 324,
+          "mean_predicted": 0.3503,
+          "fraction_positive": 0.2963
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 253,
+          "mean_predicted": 0.4487,
+          "fraction_positive": 0.585
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 197,
+          "mean_predicted": 0.5491,
+          "fraction_positive": 0.802
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 234,
+          "mean_predicted": 0.6476,
+          "fraction_positive": 0.953
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 290,
+          "mean_predicted": 0.7512,
+          "fraction_positive": 0.9828
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 280,
+          "mean_predicted": 0.848,
+          "fraction_positive": 1.0
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 13,
+          "mean_predicted": 0.9066,
+          "fraction_positive": 1.0
+        }
+      ]
+    },
+    "full_system_learned_fusion": {
+      "brier_score": 0.0429,
+      "ece": 0.0368,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 6022,
+          "mean_predicted": 0.0062,
+          "fraction_positive": 0.0262
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 201,
+          "mean_predicted": 0.1432,
+          "fraction_positive": 0.2935
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 96,
+          "mean_predicted": 0.2464,
+          "fraction_positive": 0.4792
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 76,
+          "mean_predicted": 0.3485,
+          "fraction_positive": 0.5658
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 71,
+          "mean_predicted": 0.4571,
+          "fraction_positive": 0.7887
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 65,
+          "mean_predicted": 0.5478,
+          "fraction_positive": 0.8308
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 68,
+          "mean_predicted": 0.6497,
+          "fraction_positive": 0.7794
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 75,
+          "mean_predicted": 0.7492,
+          "fraction_positive": 0.84
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 148,
+          "mean_predicted": 0.8528,
+          "fraction_positive": 0.9257
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 678,
+          "mean_predicted": 0.9633,
+          "fraction_positive": 0.9897
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,419 @@
+{
+  "timestamp": "2026-12-03T19:24:32.339586+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "test",
+  "sample_count": 7500,
+  "positive_count": 1340,
+  "score_distributions": {
+    "rules_only": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.3499,
+      "std": 0.2807,
+      "unique_4dp": 25,
+      "unique_presentation_scores": 25,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 1985
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 0
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 1231
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 2465
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 192
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 4
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 402
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 769
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 120
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 332
+        }
+      ]
+    },
+    "transaction_classifier": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.9999,
+      "mean": 0.166,
+      "std": 0.3079,
+      "unique_4dp": 2368,
+      "unique_presentation_scores": 839,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 5477
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 396
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 190
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 165
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 113
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 120
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 155
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 142
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 156
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 586
+        }
+      ]
+    },
+    "anomaly_detector": {
+      "count": 6226,
+      "min": 0.0488,
+      "max": 0.8939,
+      "mean": 0.209,
+      "std": 0.1694,
+      "unique_4dp": 3011,
+      "unique_presentation_scores": 716,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 1815
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 2251
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 948
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 424
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 254
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 204
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 161
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 111
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 58
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 0
+        }
+      ]
+    },
+    "transaction_ml_plus_anomaly": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.9998,
+      "mean": 0.1725,
+      "std": 0.2402,
+      "unique_4dp": 3099,
+      "unique_presentation_scores": 882,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 4747
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 996
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 402
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 185
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 211
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 195
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 215
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 208
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 212
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 129
+        }
+      ]
+    },
+    "ml_plus_graph_features": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.9947,
+      "mean": 0.1694,
+      "std": 0.3103,
+      "unique_4dp": 2320,
+      "unique_presentation_scores": 867,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 5473
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 268
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 206
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 157
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 157
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 145
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 152
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 179
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 231
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 532
+        }
+      ]
+    },
+    "gnn_detector": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.8591,
+      "mean": 0.1686,
+      "std": 0.2864,
+      "unique_4dp": 2307,
+      "unique_presentation_scores": 777,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 5340
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 239
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 175
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 169
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 172
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 196
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 282
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 525
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 402
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 0
+        }
+      ]
+    },
+    "combined_fusion_model": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.9116,
+      "mean": 0.1702,
+      "std": 0.2449,
+      "unique_4dp": 3050,
+      "unique_presentation_scores": 849,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 4950
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 613
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 346
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 324
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 253
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 197
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 234
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 290
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 280
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 13
+        }
+      ]
+    },
+    "full_system_learned_fusion": {
+      "count": 7500,
+      "min": 0.001,
+      "max": 0.9919,
+      "mean": 0.1419,
+      "std": 0.3082,
+      "unique_4dp": 1650,
+      "unique_presentation_scores": 658,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 6022
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 201
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 96
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 76
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 71
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 65
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 68
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 75
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 148
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 678
+        }
+      ]
+    }
+  }
+}

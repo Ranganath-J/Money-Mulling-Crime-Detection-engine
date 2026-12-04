@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "four_node_cycle",
+      "transactions": [
+        {"id": "CYC4_1", "senderAccountId": "ACC_C1", "receiverAccountId": "ACC_C2", "amount": 4000, "timestamp": "2026-06-01T10:00:00.000Z"},
+        {"id": "CYC4_2", "senderAccountId": "ACC_C2", "receiverAccountId": "ACC_C3", "amount": 3900, "timestamp": "2026-06-01T11:00:00.000Z"},
+        {"id": "CYC4_3", "senderAccountId": "ACC_C3", "receiverAccountId": "ACC_C4", "amount": 3850, "timestamp": "2026-06-01T12:00:00.000Z"},
+        {"id": "CYC4_4", "senderAccountId": "ACC_C4", "receiverAccountId": "ACC_C1", "amount": 3800, "timestamp": "2026-06-01T13:00:00.000Z"}
+      ],
+      "expectedPatterns": ["cycle", "layered-chain", "rapid-pass-through"]
+    },
+    {
+      "name": "five_hop_layered_chain",
+      "transactions": [
+        {"id": "CH5_1", "senderAccountId": "ACC_H0", "receiverAccountId": "ACC_H1", "amount": 10000, "timestamp": "2026-06-02T01:00:00.000Z"},
+        {"id": "CH5_2", "senderAccountId": "ACC_H1", "receiverAccountId": "ACC_H2", "amount": 9600, "timestamp": "2026-06-02T02:00:00.000Z"},
+        {"id": "CH5_3", "senderAccountId": "ACC_H2", "receiverAccountId": "ACC_H3", "amount": 9300, "timestamp": "2026-06-02T03:00:00.000Z"},
+        {"id": "CH5_4", "senderAccountId": "ACC_H3", "receiverAccountId": "ACC_H4", "amount": 9000, "timestamp": "2026-06-02T04:00:00.000Z"},
+        {"id": "CH5_5", "senderAccountId": "ACC_H4", "receiverAccountId": "ACC_H5", "amount": 8800, "timestamp": "2026-06-02T05:00:00.000Z"}
+      ],
+      "expectedPatterns": ["layered-chain", "rapid-pass-through"]
+    },
+    {
+      "name": "fan_in_ten_senders_in_window",
+      "transactions": [
+        {"id": "FI_01", "senderAccountId": "ACC_S01", "receiverAccountId": "ACC_HUB", "amount": 500, "timestamp": "2026-06-03T01:00:00.000Z"},
+        {"id": "FI_02", "senderAccountId": "ACC_S02", "receiverAccountId": "ACC_HUB", "amount": 510, "timestamp": "2026-06-03T02:00:00.000Z"},
+        {"id": "FI_03", "senderAccountId": "ACC_S03", "receiverAccountId": "ACC_HUB", "amount": 520, "timestamp": "2026-06-03T03:00:00.000Z"},
+        {"id": "FI_04", "senderAccountId": "ACC_S04", "receiverAccountId": "ACC_HUB", "amount": 530, "timestamp": "2026-06-03T04:00:00.000Z"},
+        {"id": "FI_05", "senderAccountId": "ACC_S05", "receiverAccountId": "ACC_HUB", "amount": 540, "timestamp": "2026-06-03T05:00:00.000Z"},
+        {"id": "FI_06", "senderAccountId": "ACC_S06", "receiverAccountId": "ACC_HUB", "amount": 550, "timestamp": "2026-06-03T06:00:00.000Z"},
+        {"id": "FI_07", "senderAccountId": "ACC_S07", "receiverAccountId": "ACC_HUB", "amount": 560, "timestamp": "2026-06-03T07:00:00.000Z"},
+        {"id": "FI_08", "senderAccountId": "ACC_S08", "receiverAccountId": "ACC_HUB", "amount": 570, "timestamp": "2026-06-03T08:00:00.000Z"},
+        {"id": "FI_09", "senderAccountId": "ACC_S09", "receiverAccountId": "ACC_HUB", "amount": 580, "timestamp": "2026-06-03T09:00:00.000Z"},
+        {"id": "FI_10", "senderAccountId": "ACC_S10", "receiverAccountId": "ACC_HUB", "amount": 590, "timestamp": "2026-06-03T10:00:00.000Z"}
+      ],
+      "expectedPatterns": ["fan-in"]
+    },
+    {
+      "name": "non_matching_slow_and_mismatch_pass_through",
+      "transactions": [
+        {"id": "NM_1", "senderAccountId": "ACC_X1", "receiverAccountId": "ACC_X2", "amount": 5000, "timestamp": "2026-06-04T00:00:00.000Z"},
+        {"id": "NM_2", "senderAccountId": "ACC_X2", "receiverAccountId": "ACC_X3", "amount": 4900, "timestamp": "2026-06-06T00:00:00.000Z"},
+        {"id": "NM_3", "senderAccountId": "ACC_X2", "receiverAccountId": "ACC_X4", "amount": 200, "timestamp": "2026-06-04T01:00:00.000Z"}
+      ],
+      "expectedPatterns": []
+    }
+  ]
+}

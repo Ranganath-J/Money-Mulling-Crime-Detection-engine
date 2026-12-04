@@ -1,4 +1,5 @@
 import type { Transaction } from '../types/api'
+import { describeScoreCalculation } from '../lib/riskMath'
 
 type TransactionTableProps = {
   transactions: Transaction[]
@@ -86,16 +87,30 @@ export function TransactionTable({ transactions }: TransactionTableProps) {
                         <p className="assessment-detail-heading">Assessment status: {assessment.status ?? 'not provided'}</p>
                         <p className="assessment-detail-heading">AI model signals</p>
                         <p className="assessment-detail-note">Standard score weights: transaction behavior 40%, account behavior 20%, network structure 40%. If a model has no usable score, the other available components are reweighted; missing scores are not treated as zero.</p>
-                        {assessment.componentScores && (
-                          <ul className="assessment-component-list">
-                            {Object.entries(assessment.componentScores).map(([name, score]) => (
-                              <li key={name}>
-                                <span title={name}>{componentLabels[name] ?? name.replaceAll('_', ' ')}</span>
-                                <strong>{score == null ? 'Unavailable' : `${score.toFixed(1)} / 100`}</strong>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        {assessment.componentScores && (() => {
+                          const breakdown = describeScoreCalculation(assessment.componentScores, assessment.finalScore)
+                          return (
+                            <>
+                              <ul className="assessment-component-list">
+                                {Object.entries(assessment.componentScores).map(([name, score]) => {
+                                  const activePct = breakdown.effectiveWeights[name]
+                                  return (
+                                    <li key={name}>
+                                      <span title={name}>
+                                        {componentLabels[name] ?? name.replaceAll('_', ' ')}
+                                        {activePct !== undefined ? ` (${Math.round(activePct * 100)}% active)` : ''}
+                                      </span>
+                                      <strong>{score == null ? 'Unavailable' : `${score.toFixed(1)} / 100`}</strong>
+                                    </li>
+                                  )
+                                })}
+                              </ul>
+                              {breakdown.formulaText && (
+                                <p className="assessment-detail-note">Calculation: {breakdown.formulaText}</p>
+                              )}
+                            </>
+                          )
+                        })()}
                         {assessment.graphFindings && assessment.graphFindings.length > 0 && (
                           <>
                             <p className="assessment-detail-heading">Network findings (separate evidence)</p>

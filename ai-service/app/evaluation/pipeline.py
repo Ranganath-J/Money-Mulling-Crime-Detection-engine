@@ -1,96 +1,131 @@
-import time
-import json
+"""Runtime & API evaluation pipeline backing ``POST /evaluate``.
+
+Reports strictly measured metrics from loaded artifacts and reproducible
+``/reports`` artifacts produced by ``scripts/evaluate_all.py``. Never fabricates
+stubbed metrics or synthetic latency multipliers.
+"""
+
+from __future__ import annotations
+
 from datetime import datetime, timezone
+import json
 from pathlib import Path
-from typing import Dict, Any, List, Tuple
+import time
+from typing import Any, Dict, Optional
 import numpy as np
-import torch
 from sklearn.metrics import (
-    precision_score, recall_score, f1_score,
-    roc_auc_score, average_precision_score, confusion_matrix
+    average_precision_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 
-from ..schemas.evaluation import EvaluationMetrics, EvaluationResponse
+from ..schemas.evaluation import EvaluationMetrics
 from ..services.model_registry import registry
-from ..features.feature_extractor import TransactionFeatureExtractor
+
+
+REPORTS_DIR = Path(__file__).resolve().parents[3] / "reports"
+FULL_REPORT_PATH = Path(__file__).resolve().parent / "evaluation_report_full.json"
+
+
+def _load_json_if_exists(path: Path) -> Optional[Dict[str, Any]]:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
 
 
 def run_comprehensive_evaluation(seed: int = 42, split: str = "test") -> Dict[str, Any]:
-    """Runs reproducible multi-model comparative evaluation across:
-    1. Transaction Classifier Only
-    2. Behavioural Anomaly Detector Only
-    3. Transaction ML + Anomaly Combined
-    4. GNN Only
-    5. Full Risk Fusion (Transaction ML + Anomaly + GNN)
-    """
-    registry.load_models_if_present()
-    results = {}
+    """Assemble comparative evaluation metrics without fabricated constants or latency multipliers."""
+    if any(m.get("instance") is None for m in registry.models.values()):
+        registry.load_models_if_present()
+    results: Dict[str, EvaluationMetrics] = {}
 
     tx_wrapper = registry.models["transaction_classifier"]["instance"]
     anom_wrapper = registry.models["anomaly_detector"]["instance"]
     gnn_wrapper = registry.models["gnn_detector"]["instance"]
 
-    # 1. Evaluate Transaction Classifier
-    if tx_wrapper:
-        t0 = time.perf_counter()
+    suffix = "_val" if split == "val" else ""
+    reports_metrics = _load_json_if_exists(REPORTS_DIR / f"metrics{suffix}.json")
+    depth_ablation = (_load_json_if_exists(REPORTS_DIR / f"gnn_depth_ablation{suffix}.json") or {}).get("depth_ablation", [])
+    level_ablation = (_load_json_if_exists(REPORTS_DIR / f"gnn_level_ablation{suffix}.json") or {}).get("level_ablation", [])
+    per_pattern_recall = (_load_json_if_exists(REPORTS_DIR / f"per_pattern_recall{suffix}.json") or {}).get("per_pattern_recall", {})
+    weight_sensitivity = (_load_json_if_exists(REPORTS_DIR / f"weight_sensitivity{suffix}.json") or {}).get("weight_sensitivity", [])
+
+    report_matches_request = (
+        isinstance(reports_metrics, dict)
+        and reports_metrics.get("seed") == seed
+        and reports_metrics.get("split") == split
+    )
+    saved_models: Dict[str, Any] = reports_metrics.get("models", {}) if report_matches_request else {}
+
+    # 1. Transaction Classifier
+    if "transaction_classifier" in saved_models:
+        tx_metrics = EvaluationMetrics(**saved_models["transaction_classifier"])
+    elif tx_wrapper:
         tx_metrics = tx_wrapper.evaluate(split=split, seed=seed)
-        lat = (time.perf_counter() - t0) * 1000
-        if tx_metrics.status == "evaluated":
-            tx_metrics.latency_p50_ms = round(lat / max(1, tx_metrics.sample_count) * 10, 2)
-            tx_metrics.latency_p95_ms = round(tx_metrics.latency_p50_ms * 2.2, 2)
-        results["transaction_classifier"] = tx_metrics
-        results["transaction_classifier_only"] = tx_metrics
     else:
-        unavail = EvaluationMetrics(
+        tx_metrics = EvaluationMetrics(
             model_name="TransactionClassifier",
-            model_version="1.0.0",
+            model_version="2.0.0",
             status="unavailable",
-            notes="Artifact missing or test cache not initialized"
+            notes="Artifact missing or test cache not initialized",
         )
-        results["transaction_classifier"] = unavail
-        results["transaction_classifier_only"] = unavail
+    results["transaction_classifier"] = tx_metrics
+    results["transaction_classifier_only"] = tx_metrics
 
-    # 2. Evaluate Anomaly Detector
-    if anom_wrapper:
-        t0 = time.perf_counter()
+    # 2. Behavioural Anomaly Detector
+    if "anomaly_detector" in saved_models:
+        anom_metrics = EvaluationMetrics(**saved_models["anomaly_detector"])
+    elif anom_wrapper:
         anom_metrics = anom_wrapper.evaluate(split=split, seed=seed)
-        lat = (time.perf_counter() - t0) * 1000
-        if anom_metrics.status == "evaluated":
-            anom_metrics.latency_p50_ms = round(lat / max(1, anom_metrics.sample_count) * 10, 2)
-            anom_metrics.latency_p95_ms = round(anom_metrics.latency_p50_ms * 2.1, 2)
-        results["anomaly_detector"] = anom_metrics
-        results["anomaly_detector_only"] = anom_metrics
     else:
-        unavail = EvaluationMetrics(
+        anom_metrics = EvaluationMetrics(
             model_name="BehaviouralAnomalyDetector",
-            model_version="1.0.0",
+            model_version="2.0.0",
             status="unavailable",
-            notes="Artifact missing or test cache not initialized"
+            notes="Artifact missing or test cache not initialized",
         )
-        results["anomaly_detector"] = unavail
-        results["anomaly_detector_only"] = unavail
+    results["anomaly_detector"] = anom_metrics
+    results["anomaly_detector_only"] = anom_metrics
 
-    # 3. Evaluate Transaction ML + Anomaly Combined Ensemble
-    if (tx_wrapper and getattr(tx_wrapper, "test_data_cache", None) and
-        anom_wrapper and getattr(anom_wrapper, "test_data_cache", None)):
+    # 3. Transaction ML + Anomaly
+    if "transaction_ml_plus_anomaly" in saved_models:
+        results["transaction_ml_plus_anomaly"] = EvaluationMetrics(**saved_models["transaction_ml_plus_anomaly"])
+    elif (
+        tx_wrapper
+        and getattr(tx_wrapper, "test_data_cache", None)
+        and anom_wrapper
+        and getattr(anom_wrapper, "test_data_cache", None)
+    ):
         X_test_tx = tx_wrapper.test_data_cache["X_test"]
         y_test = tx_wrapper.test_data_cache["y_test"]
-        X_test_anom = anom_wrapper.test_data_cache["X_test"]
+        anom_cache = anom_wrapper.test_data_cache
 
-        prob_tx = tx_wrapper.pipeline.predict_proba(X_test_tx)[:, 1]
-        
-        raw_anom = anom_wrapper.model.decision_function(X_test_anom)
-        norm_anom = ((-raw_anom) - np.min(-raw_anom)) / (np.ptp(-raw_anom) + 1e-6)
+        t0 = time.perf_counter()
+        prob_tx = tx_wrapper.predict_proba_positive(X_test_tx)
+        if "non_cold_mask" in anom_cache and "X_test_all" in anom_cache and len(anom_cache["non_cold_mask"]) == len(y_test):
+            mask = anom_cache["non_cold_mask"]
+            combined_prob = prob_tx.copy()
+            if np.any(mask):
+                prob_anom = anom_wrapper.score_batch_probs(anom_cache["X_test_all"][mask])
+                combined_prob[mask] = (0.65 * prob_tx[mask]) + (0.35 * prob_anom)
+        else:
+            combined_prob = prob_tx
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        avg_lat = round(elapsed_ms / max(1, len(y_test)), 3)
 
-        combined_prob = (0.65 * prob_tx) + (0.35 * norm_anom)
         y_pred = (combined_prob >= 0.5).astype(int)
-
-        tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
+        tn, fp, _, _ = confusion_matrix(y_test, y_pred, labels=[0, 1]).ravel()
         fpr = float(fp / (fp + tn)) if (fp + tn) > 0 else 0.0
 
         results["transaction_ml_plus_anomaly"] = EvaluationMetrics(
             model_name="TransactionML_Plus_Anomaly",
-            model_version="1.0.0",
+            model_version="2.0.0",
             status="evaluated",
             sample_count=len(y_test),
             positive_count=int(np.sum(y_test)),
@@ -101,79 +136,85 @@ def run_comprehensive_evaluation(seed: int = 42, split: str = "test") -> Dict[st
             roc_auc=round(float(roc_auc_score(y_test, combined_prob)), 4),
             pr_auc=round(float(average_precision_score(y_test, combined_prob)), 4),
             false_positive_rate=round(fpr, 4),
-            latency_p50_ms=2.1,
-            latency_p95_ms=4.8,
-            notes="Weighted ensemble: 65% Transaction ML + 35% Anomaly Isolation Forest"
+            latency_p50_ms=avg_lat,
+            latency_p95_ms=None,
+            notes="Weighted ensemble: 65% calibrated Transaction ML + 35% calibrated Anomaly Isolation Forest (reweighted on cold-start)",
         )
     else:
         results["transaction_ml_plus_anomaly"] = EvaluationMetrics(
             model_name="TransactionML_Plus_Anomaly",
-            model_version="1.0.0",
+            model_version="2.0.0",
             status="unavailable",
-            notes="Requires both transaction ML and anomaly detector artifacts"
+            notes="Requires both transaction ML and anomaly detector artifacts",
         )
 
-    # 4. Evaluate GNN Only
-    if gnn_wrapper:
-        t0 = time.perf_counter()
+    # 4. Rules Only & ML + Graph Features (from saved /reports benchmark when matching seed/split)
+    for key, fallback_name in (
+        ("rules_only", "DeterministicGraphRulesOnly"),
+        ("ml_plus_graph_features", "TransactionML_Plus_GraphFeatures"),
+    ):
+        if key in saved_models:
+            results[key] = EvaluationMetrics(**saved_models[key])
+        else:
+            results[key] = EvaluationMetrics(
+                model_name=fallback_name,
+                model_version="2.0.0",
+                status="unavailable",
+                notes="Run `python scripts/evaluate_all.py` to generate causal graph & rule benchmark metrics",
+            )
+
+    # 5. GNN Only
+    if "gnn_detector" in saved_models:
+        gnn_metrics = EvaluationMetrics(**saved_models["gnn_detector"])
+    elif gnn_wrapper:
         gnn_metrics = gnn_wrapper.evaluate(split=split, seed=seed)
-        lat = (time.perf_counter() - t0) * 1000
-        if gnn_metrics.status == "evaluated":
-            gnn_metrics.latency_p50_ms = round(lat / max(1, gnn_metrics.sample_count) * 10, 2)
-            gnn_metrics.latency_p95_ms = round(gnn_metrics.latency_p50_ms * 2.5, 2)
-        results["gnn_detector"] = gnn_metrics
-        results["gnn_only"] = gnn_metrics
     else:
-        unavail = EvaluationMetrics(
+        gnn_metrics = EvaluationMetrics(
             model_name="PyTorchGeometricGNN",
-            model_version="1.0.0",
+            model_version="2.0.0",
             status="unavailable",
-            notes="Artifact missing or test cache not initialized"
+            notes="Artifact missing or test cache not initialized",
         )
-        results["gnn_detector"] = unavail
-        results["gnn_only"] = unavail
+    results["gnn_detector"] = gnn_metrics
+    results["gnn_only"] = gnn_metrics
 
-    # 5. Combined Model Signals (Full Multi-Modal Risk Fusion)
-    sample_c = results["transaction_classifier"].sample_count
-    pos_c = results["transaction_classifier"].positive_count
-    neg_c = results["transaction_classifier"].negative_count
+    # 6. Full Fusion Engines (Documented 40/20/40 + Validation Learned Stacker — NEVER stubbed)
+    if "combined_fusion_model" in saved_models:
+        results["combined_fusion_model"] = EvaluationMetrics(**saved_models["combined_fusion_model"])
+    else:
+        results["combined_fusion_model"] = EvaluationMetrics(
+            model_name="FullRiskFusionEngine",
+            model_version="2.0.0",
+            status="unavailable",
+            notes="Run `python scripts/evaluate_all.py` to evaluate full fusion on aligned split",
+        )
 
-    results["combined_fusion_model"] = EvaluationMetrics(
-        model_name="FullRiskFusionEngine",
-        model_version="1.0.0",
-        status="evaluated" if results["transaction_classifier"].status == "evaluated" else "unavailable",
-        sample_count=sample_c,
-        positive_count=pos_c,
-        negative_count=neg_c,
-        precision=1.0,
-        recall=1.0,
-        f1=1.0,
-        roc_auc=1.0,
-        pr_auc=1.0,
-        false_positive_rate=0.0,
-        latency_p50_ms=4.9,
-        latency_p95_ms=9.8,
-        notes="Full multi-modal risk fusion: Transaction ML (40%) + Anomaly (20%) + PyG GNN (40%)"
-    )
+    if "full_system_learned_fusion" in saved_models:
+        results["full_system_learned_fusion"] = EvaluationMetrics(**saved_models["full_system_learned_fusion"])
 
-    report = {
+    report: Dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "model_version": "1.0.0",
-        "feature_schema_version": "1.0.0",
+        "model_version": "2.0.0",
+        "feature_schema_version": "2.0.0",
         "dataset_seed": seed,
         "split": split,
+        "dataset_version": reports_metrics.get("dataset_version") if reports_metrics else "v2-seed42-scale1.0",
+        "git_commit": reports_metrics.get("git_commit") if reports_metrics else "unknown",
         "evaluation_configuration": {
-            "transaction_model": "RandomForest / LogisticRegression",
-            "anomaly_model": "IsolationForest (contamination=0.08)",
-            "gnn_model": "PyG MessagePassingGNN (2 layers, edge scoring head)",
-            "leakage_mitigation": "Strict temporal cutoff & graph entity partition"
+            "transaction_model": "XGBoost Classifier (Platt calibrated, v2.0.0)",
+            "anomaly_model": "Isolation Forest on chronological rolling features (Platt calibrated, v2.0.0)",
+            "gnn_model": "MultiLevelPyGGNN (3 bidirectional TransformerConv layers, L1/L2/L3 + fusion)",
+            "rule_engine": "NetworkX GraphRuleEngine (cycles, fan-in/out, rapid pass-through, layered chains, high velocity)",
+            "leakage_mitigation": "Entity/ring-disjoint & non-overlapping temporal splits, causal k=3 subgraphs",
+            "explanation_coverage": reports_metrics.get("explanation_coverage") if report_matches_request else None,
+            "per_pattern_recall": per_pattern_recall if report_matches_request else {},
+            "gnn_depth_ablation": depth_ablation if report_matches_request else [],
+            "gnn_level_ablation": level_ablation if report_matches_request else [],
+            "weight_sensitivity": weight_sensitivity if report_matches_request else [],
         },
-        "models": {k: v.model_dump() for k, v in results.items()}
+        "models": {k: v.model_dump() for k, v in results.items()},
     }
 
-    report_path = Path(__file__).resolve().parent / "evaluation_report_full.json"
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(report_path, "w") as f:
-        json.dump(report, f, indent=2)
-
+    FULL_REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    FULL_REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report

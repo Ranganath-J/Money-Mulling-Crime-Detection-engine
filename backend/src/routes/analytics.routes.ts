@@ -19,6 +19,8 @@ type EvaluationModelMetrics = {
   roc_auc: number | null;
   pr_auc: number | null;
   false_positive_rate: number | null;
+  brier_score?: number | null;
+  ece?: number | null;
   latency_p50_ms: number | null;
   latency_p95_ms: number | null;
   notes?: string | null;
@@ -48,7 +50,7 @@ async function fetchAiEvaluation(datasetSeed = 42, split = 'test', forceRefresh 
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({ dataset_seed: datasetSeed, split }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(120000),
     });
     if (!response.ok) return null;
     const report = (await response.json()) as EvaluationReport;

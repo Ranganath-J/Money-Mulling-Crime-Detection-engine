@@ -1,0 +1,107 @@
+{
+  "timestamp": "2026-12-04T11:42:57.286657+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "val",
+  "sample_count": 7500,
+  "positive_count": 1378,
+  "weight_sensitivity": [
+    {
+      "config": "baseline_40_20_40",
+      "weights": {
+        "transaction_classifier": 0.4,
+        "anomaly_detector": 0.2,
+        "gnn_detector": 0.4,
+        "rule_engine": 0.0
+      },
+      "precision": 0.92,
+      "recall": 0.7678,
+      "f1": 0.837,
+      "roc_auc": 0.98,
+      "pr_auc": 0.9369,
+      "brier_score": 0.0479,
+      "unique_presentation_scores": 852
+    },
+    {
+      "config": "tx_heavy_50_15_35",
+      "weights": {
+        "transaction_classifier": 0.5,
+        "anomaly_detector": 0.15,
+        "gnn_detector": 0.35,
+        "rule_engine": 0.0
+      },
+      "precision": 0.905,
+      "recall": 0.7808,
+      "f1": 0.8383,
+      "roc_auc": 0.9808,
+      "pr_auc": 0.9365,
+      "brier_score": 0.0457,
+      "unique_presentation_scores": 884
+    },
+    {
+      "config": "gnn_heavy_30_20_50",
+      "weights": {
+        "transaction_classifier": 0.3,
+        "anomaly_detector": 0.2,
+        "gnn_detector": 0.5,
+        "rule_engine": 0.0
+      },
+      "precision": 0.9117,
+      "recall": 0.7794,
+      "f1": 0.8404,
+      "roc_auc": 0.9785,
+      "pr_auc": 0.9336,
+      "brier_score": 0.0495,
+      "unique_presentation_scores": 863
+    },
+    {
+      "config": "anom_light_45_10_45",
+      "weights": {
+        "transaction_classifier": 0.45,
+        "anomaly_detector": 0.1,
+        "gnn_detector": 0.45,
+        "rule_engine": 0.0
+      },
+      "precision": 0.8968,
+      "recall": 0.807,
+      "f1": 0.8495,
+      "roc_auc": 0.9812,
+      "pr_auc": 0.9372,
+      "brier_score": 0.0449,
+      "unique_presentation_scores": 874
+    },
+    {
+      "config": "rule_augmented_35_15_35_15",
+      "weights": {
+        "transaction_classifier": 0.35,
+        "anomaly_detector": 0.15,
+        "gnn_detector": 0.35,
+        "rule_engine": 0.15
+      },
+      "precision": 0.9118,
+      "recall": 0.7881,
+      "f1": 0.8455,
+      "roc_auc": 0.9783,
+      "pr_auc": 0.9359,
+      "brier_score": 0.052,
+      "unique_presentation_scores": 862
+    },
+    {
+      "config": "gnn_rule_focused_30_10_45_15",
+      "weights": {
+        "transaction_classifier": 0.3,
+        "anomaly_detector": 0.1,
+        "gnn_detector": 0.45,
+        "rule_engine": 0.15
+      },
+      "precision": 0.9031,
+      "recall": 0.8186,
+      "f1": 0.8588,
+      "roc_auc": 0.9776,
+      "pr_auc": 0.934,
+      "brier_score": 0.0511,
+      "unique_presentation_scores": 871
+    }
+  ]
+}

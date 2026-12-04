@@ -1,24 +1,278 @@
 {
-  "timestamp": "2026-10-09T18:40:30.174194+00:00",
+  "timestamp": "2026-12-03T19:04:50.869517+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
   "seed": 42,
   "split": "test",
-  "split_strategy": "graph_partitioned_leakage_aware",
-  "pos_weight": 5.002463041865854,
+  "arch": "MultiLevelPyGGNN",
+  "num_layers": 3,
+  "best_epoch": 11,
+  "learning_curve": [
+    {
+      "epoch": 1,
+      "train_loss": 1.5233,
+      "val_pr_auc": 0.8211,
+      "val_roc_auc": 0.9485
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.1089,
+      "val_pr_auc": 0.8427,
+      "val_roc_auc": 0.9568
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.0033,
+      "val_pr_auc": 0.8531,
+      "val_roc_auc": 0.961
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.9659,
+      "val_pr_auc": 0.843,
+      "val_roc_auc": 0.958
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.9597,
+      "val_pr_auc": 0.8472,
+      "val_roc_auc": 0.9586
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.9074,
+      "val_pr_auc": 0.8544,
+      "val_roc_auc": 0.9623
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.8782,
+      "val_pr_auc": 0.8163,
+      "val_roc_auc": 0.9509
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.8517,
+      "val_pr_auc": 0.822,
+      "val_roc_auc": 0.9513
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.8381,
+      "val_pr_auc": 0.8438,
+      "val_roc_auc": 0.9581
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.8248,
+      "val_pr_auc": 0.8728,
+      "val_roc_auc": 0.9653
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.8035,
+      "val_pr_auc": 0.8735,
+      "val_roc_auc": 0.9669
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.7757,
+      "val_pr_auc": 0.8618,
+      "val_roc_auc": 0.9647
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.7503,
+      "val_pr_auc": 0.8161,
+      "val_roc_auc": 0.9543
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.7482,
+      "val_pr_auc": 0.8332,
+      "val_roc_auc": 0.9573
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.708,
+      "val_pr_auc": 0.8479,
+      "val_roc_auc": 0.9602
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.7143,
+      "val_pr_auc": 0.8464,
+      "val_roc_auc": 0.9617
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.7135,
+      "val_pr_auc": 0.8139,
+      "val_roc_auc": 0.9559
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.6795,
+      "val_pr_auc": 0.8439,
+      "val_roc_auc": 0.9615
+    }
+  ],
   "gnn_metrics": {
     "model_name": "PyTorchGeometricGNN",
-    "model_version": "1.0.0",
+    "model_version": "2.0.0",
     "status": "evaluated",
-    "sample_count": 353,
-    "positive_count": 60,
-    "negative_count": 293,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
-    "roc_auc": 1.0,
-    "pr_auc": 1.0,
-    "false_positive_rate": 0.0,
-    "latency_p50_ms": 2.8,
-    "latency_p95_ms": 6.1,
-    "notes": "GNN evaluated on graph-partitioned test set (seed=42)"
+    "sample_count": 7500,
+    "positive_count": 1340,
+    "negative_count": 6160,
+    "precision": 0.7673,
+    "recall": 0.8045,
+    "f1": 0.7854,
+    "roc_auc": 0.9659,
+    "pr_auc": 0.8687,
+    "false_positive_rate": 0.0531,
+    "latency_p50_ms": 0.121,
+    "latency_p95_ms": 0.194,
+    "notes": "MultiLevelPyGGNN (layers=3, seed=42, brier=0.0566, unique_scores=777)"
+  },
+  "level_metrics": {
+    "l1": {
+      "roc_auc": 0.9229,
+      "pr_auc": 0.6576
+    },
+    "l2": {
+      "roc_auc": 0.9638,
+      "pr_auc": 0.8513
+    },
+    "l3": {
+      "roc_auc": 0.9477,
+      "pr_auc": 0.786
+    }
+  },
+  "calibration": {
+    "brier_score": 0.0566,
+    "ece": 0.0262,
+    "reliability_curve": [
+      {
+        "bin_lower": 0.0,
+        "bin_upper": 0.1,
+        "count": 5340,
+        "mean_predicted": 0.0051,
+        "fraction_positive": 0.0135
+      },
+      {
+        "bin_lower": 0.1,
+        "bin_upper": 0.2,
+        "count": 239,
+        "mean_predicted": 0.1471,
+        "fraction_positive": 0.159
+      },
+      {
+        "bin_lower": 0.2,
+        "bin_upper": 0.3,
+        "count": 175,
+        "mean_predicted": 0.2501,
+        "fraction_positive": 0.2114
+      },
+      {
+        "bin_lower": 0.3,
+        "bin_upper": 0.4,
+        "count": 169,
+        "mean_predicted": 0.3533,
+        "fraction_positive": 0.2959
+      },
+      {
+        "bin_lower": 0.4,
+        "bin_upper": 0.5,
+        "count": 172,
+        "mean_predicted": 0.4536,
+        "fraction_positive": 0.3779
+      },
+      {
+        "bin_lower": 0.5,
+        "bin_upper": 0.6,
+        "count": 196,
+        "mean_predicted": 0.5494,
+        "fraction_positive": 0.4541
+      },
+      {
+        "bin_lower": 0.6,
+        "bin_upper": 0.7,
+        "count": 282,
+        "mean_predicted": 0.6541,
+        "fraction_positive": 0.6099
+      },
+      {
+        "bin_lower": 0.7,
+        "bin_upper": 0.8,
+        "count": 525,
+        "mean_predicted": 0.7569,
+        "fraction_positive": 0.8248
+      },
+      {
+        "bin_lower": 0.8,
+        "bin_upper": 0.9,
+        "count": 402,
+        "mean_predicted": 0.8234,
+        "fraction_positive": 0.9552
+      },
+      {
+        "bin_lower": 0.9,
+        "bin_upper": 1.0,
+        "count": 0,
+        "mean_predicted": null,
+        "fraction_positive": null
+      }
+    ]
+  },
+  "score_distribution": {
+    "count": 7500,
+    "min": 0.0,
+    "max": 0.8591,
+    "mean": 0.1686,
+    "std": 0.2864,
+    "unique_4dp": 2307,
+    "unique_presentation_scores": 777,
+    "histogram_bins_0_to_1": [
+      {
+        "range": "0.0-0.1",
+        "count": 5340
+      },
+      {
+        "range": "0.1-0.2",
+        "count": 239
+      },
+      {
+        "range": "0.2-0.3",
+        "count": 175
+      },
+      {
+        "range": "0.3-0.4",
+        "count": 169
+      },
+      {
+        "range": "0.4-0.5",
+        "count": 172
+      },
+      {
+        "range": "0.5-0.6",
+        "count": 196
+      },
+      {
+        "range": "0.6-0.7",
+        "count": 282
+      },
+      {
+        "range": "0.7-0.8",
+        "count": 525
+      },
+      {
+        "range": "0.8-0.9",
+        "count": 402
+      },
+      {
+        "range": "0.9-1.0",
+        "count": 0
+      }
+    ]
   }
 }

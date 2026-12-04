@@ -1,7 +1,7 @@
 from typing import Optional, Any, Dict, List, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
-ModelStatus = Literal["available", "unavailable", "fallback", "degraded"]
+ModelStatus = Literal["available", "unavailable", "insufficient_history", "fallback", "degraded"]
 RiskCategory = Literal["Monitor", "Review", "Investigation Alert"]
 
 

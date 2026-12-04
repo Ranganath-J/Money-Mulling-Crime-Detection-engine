@@ -1,58 +1,329 @@
 {
-  "timestamp": "2026-10-09T18:40:10.771109+00:00",
+  "timestamp": "2026-12-03T18:08:41.046278+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
   "seed": 42,
   "split": "test",
-  "dataset_size": 6000,
-  "test_size": 900,
-  "baseline_logistic_regression": {
-    "model_name": "TransactionClassifier",
-    "model_version": "1.0.0",
-    "status": "evaluated",
-    "sample_count": 900,
-    "positive_count": 128,
-    "negative_count": 772,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
-    "roc_auc": 1.0,
-    "pr_auc": 1.0,
-    "false_positive_rate": 0.0,
-    "latency_p50_ms": 1.2,
-    "latency_p95_ms": 3.5,
-    "notes": "Evaluated on test set (seed=42)"
+  "selected_transaction_classifier": "xgboost",
+  "validation_model_comparison": {
+    "logistic_regression": {
+      "val_pr_auc": 0.5763,
+      "val_roc_auc": 0.8586,
+      "val_f1": 0.4567,
+      "val_precision": 0.6312,
+      "val_recall": 0.3578,
+      "val_brier_score": 0.1088,
+      "calibration_method": "platt"
+    },
+    "random_forest": {
+      "val_pr_auc": 0.8836,
+      "val_roc_auc": 0.965,
+      "val_f1": 0.7829,
+      "val_precision": 0.8099,
+      "val_recall": 0.7576,
+      "val_brier_score": 0.0549,
+      "calibration_method": "platt"
+    },
+    "xgboost": {
+      "val_pr_auc": 0.9057,
+      "val_roc_auc": 0.9738,
+      "val_f1": 0.8104,
+      "val_precision": 0.8308,
+      "val_recall": 0.791,
+      "val_brier_score": 0.0481,
+      "calibration_method": "platt"
+    }
   },
-  "random_forest_classifier": {
-    "model_name": "TransactionClassifier",
-    "model_version": "1.0.0",
-    "status": "evaluated",
-    "sample_count": 900,
-    "positive_count": 128,
-    "negative_count": 772,
-    "precision": 1.0,
-    "recall": 1.0,
-    "f1": 1.0,
-    "roc_auc": 1.0,
-    "pr_auc": 1.0,
-    "false_positive_rate": 0.0,
-    "latency_p50_ms": 1.2,
-    "latency_p95_ms": 3.5,
-    "notes": "Evaluated on test set (seed=42)"
+  "transaction_classifier": {
+    "metrics": {
+      "model_name": "TransactionClassifier",
+      "model_version": "2.0.0",
+      "status": "evaluated",
+      "sample_count": 7500,
+      "positive_count": 1340,
+      "negative_count": 6160,
+      "precision": 0.8594,
+      "recall": 0.7433,
+      "f1": 0.7971,
+      "roc_auc": 0.9672,
+      "pr_auc": 0.8935,
+      "false_positive_rate": 0.0265,
+      "latency_p50_ms": 4.648,
+      "latency_p95_ms": 5.945,
+      "notes": "xgboost evaluated on test set (seed=42, brier=0.0505, unique_scores=839)"
+    },
+    "calibration": {
+      "brier_score": 0.0505,
+      "ece": 0.0126,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 5477,
+          "mean_predicted": 0.0104,
+          "fraction_positive": 0.0204
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 396,
+          "mean_predicted": 0.1428,
+          "fraction_positive": 0.1616
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 190,
+          "mean_predicted": 0.2469,
+          "fraction_positive": 0.2684
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 165,
+          "mean_predicted": 0.3467,
+          "fraction_positive": 0.3576
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 113,
+          "mean_predicted": 0.4484,
+          "fraction_positive": 0.5133
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 120,
+          "mean_predicted": 0.5525,
+          "fraction_positive": 0.625
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 155,
+          "mean_predicted": 0.6468,
+          "fraction_positive": 0.6645
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 142,
+          "mean_predicted": 0.7528,
+          "fraction_positive": 0.7606
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 156,
+          "mean_predicted": 0.8563,
+          "fraction_positive": 0.8654
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 586,
+          "mean_predicted": 0.9729,
+          "fraction_positive": 0.9812
+        }
+      ]
+    },
+    "score_distribution": {
+      "count": 7500,
+      "min": 0.0,
+      "max": 0.9999,
+      "mean": 0.166,
+      "std": 0.3079,
+      "unique_4dp": 2368,
+      "unique_presentation_scores": 839,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 5477
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 396
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 190
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 165
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 113
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 120
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 155
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 142
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 156
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 586
+        }
+      ]
+    }
   },
   "behavioural_anomaly_isolation_forest": {
-    "model_name": "BehaviouralAnomalyDetector",
-    "model_version": "1.0.0",
-    "status": "evaluated",
-    "sample_count": 900,
-    "positive_count": 128,
-    "negative_count": 772,
-    "precision": 0.6845,
-    "recall": 1.0,
-    "f1": 0.8127,
-    "roc_auc": 1.0,
-    "pr_auc": 1.0,
-    "false_positive_rate": 0.0764,
-    "latency_p50_ms": 0.9,
-    "latency_p95_ms": 2.1,
-    "notes": "Isolation Forest evaluated on test set (seed=42)"
+    "metrics": {
+      "model_name": "BehaviouralAnomalyDetector",
+      "model_version": "2.0.0",
+      "status": "evaluated",
+      "sample_count": 6226,
+      "positive_count": 1249,
+      "negative_count": 4977,
+      "precision": 0.6199,
+      "recall": 0.265,
+      "f1": 0.3713,
+      "roc_auc": 0.7974,
+      "pr_auc": 0.5201,
+      "false_positive_rate": 0.0408,
+      "latency_p50_ms": 59.334,
+      "latency_p95_ms": 107.342,
+      "notes": "Isolation Forest evaluated on non-cold-start test set (seed=42, brier=0.1293, unique_scores=716)"
+    },
+    "calibration": {
+      "brier_score": 0.1293,
+      "ece": 0.0293,
+      "reliability_curve": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "count": 1815,
+          "mean_predicted": 0.0759,
+          "fraction_positive": 0.0342
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "count": 2251,
+          "mean_predicted": 0.1452,
+          "fraction_positive": 0.1399
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.3,
+          "count": 948,
+          "mean_predicted": 0.2398,
+          "fraction_positive": 0.2932
+        },
+        {
+          "bin_lower": 0.3,
+          "bin_upper": 0.4,
+          "count": 424,
+          "mean_predicted": 0.3452,
+          "fraction_positive": 0.3679
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "count": 254,
+          "mean_predicted": 0.4495,
+          "fraction_positive": 0.4213
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6,
+          "count": 204,
+          "mean_predicted": 0.5534,
+          "fraction_positive": 0.451
+        },
+        {
+          "bin_lower": 0.6,
+          "bin_upper": 0.7,
+          "count": 161,
+          "mean_predicted": 0.6481,
+          "fraction_positive": 0.6398
+        },
+        {
+          "bin_lower": 0.7,
+          "bin_upper": 0.8,
+          "count": 111,
+          "mean_predicted": 0.7444,
+          "fraction_positive": 0.7748
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "count": 58,
+          "mean_predicted": 0.8395,
+          "fraction_positive": 0.8621
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "count": 0,
+          "mean_predicted": null,
+          "fraction_positive": null
+        }
+      ]
+    },
+    "score_distribution": {
+      "count": 6226,
+      "min": 0.0488,
+      "max": 0.8939,
+      "mean": 0.209,
+      "std": 0.1694,
+      "unique_4dp": 3011,
+      "unique_presentation_scores": 716,
+      "histogram_bins_0_to_1": [
+        {
+          "range": "0.0-0.1",
+          "count": 1815
+        },
+        {
+          "range": "0.1-0.2",
+          "count": 2251
+        },
+        {
+          "range": "0.2-0.3",
+          "count": 948
+        },
+        {
+          "range": "0.3-0.4",
+          "count": 424
+        },
+        {
+          "range": "0.4-0.5",
+          "count": 254
+        },
+        {
+          "range": "0.5-0.6",
+          "count": 204
+        },
+        {
+          "range": "0.6-0.7",
+          "count": 161
+        },
+        {
+          "range": "0.7-0.8",
+          "count": 111
+        },
+        {
+          "range": "0.8-0.9",
+          "count": 58
+        },
+        {
+          "range": "0.9-1.0",
+          "count": 0
+        }
+      ]
+    }
   }
 }

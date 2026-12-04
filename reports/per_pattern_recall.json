@@ -1,0 +1,74 @@
+{
+  "timestamp": "2026-12-03T19:24:32.339586+00:00",
+  "dataset_version": "v2-seed42-scale1.0",
+  "git_commit": "8580594",
+  "seed": 42,
+  "split": "test",
+  "sample_count": 7500,
+  "positive_count": 1340,
+  "per_pattern_recall": {
+    "rules_only": {
+      "cycle": 0.5287,
+      "fan_in": 0.5053,
+      "fan_out": 0.4661,
+      "layered_chain": 0.5833,
+      "rapid_pass_through": 0.4835,
+      "mixed": 0.4413,
+      "normal_fpr": 0.1562
+    },
+    "transaction_ml_only": {
+      "cycle": 0.707,
+      "fan_in": 0.7123,
+      "fan_out": 0.7285,
+      "layered_chain": 0.693,
+      "rapid_pass_through": 0.7473,
+      "mixed": 0.824,
+      "normal_fpr": 0.0265
+    },
+    "ml_plus_anomaly": {
+      "cycle": 0.586,
+      "fan_in": 0.6246,
+      "fan_out": 0.6471,
+      "layered_chain": 0.5702,
+      "rapid_pass_through": 0.5714,
+      "mixed": 0.7682,
+      "normal_fpr": 0.0144
+    },
+    "ml_plus_graph_features": {
+      "cycle": 0.7261,
+      "fan_in": 0.814,
+      "fan_out": 0.7104,
+      "layered_chain": 0.7719,
+      "rapid_pass_through": 0.7473,
+      "mixed": 0.852,
+      "normal_fpr": 0.0304
+    },
+    "gnn_only": {
+      "cycle": 0.7771,
+      "fan_in": 0.8386,
+      "fan_out": 0.7376,
+      "layered_chain": 0.8026,
+      "rapid_pass_through": 0.7363,
+      "mixed": 0.8492,
+      "normal_fpr": 0.0531
+    },
+    "full_system_documented": {
+      "cycle": 0.6433,
+      "fan_in": 0.7123,
+      "fan_out": 0.6968,
+      "layered_chain": 0.6754,
+      "rapid_pass_through": 0.6813,
+      "mixed": 0.7961,
+      "normal_fpr": 0.0089
+    },
+    "full_system_learned": {
+      "cycle": 0.6752,
+      "fan_in": 0.7333,
+      "fan_out": 0.7059,
+      "layered_chain": 0.6886,
+      "rapid_pass_through": 0.7033,
+      "mixed": 0.7989,
+      "normal_fpr": 0.0091
+    }
+  }
+}

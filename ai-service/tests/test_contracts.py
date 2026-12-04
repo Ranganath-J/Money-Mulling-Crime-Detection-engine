@@ -12,7 +12,7 @@ def test_transaction_endpoint_unavailable_state(client):
     data = response.json()
     assert data["transaction_id"] == "TX_TEST_001"
     assert data["model_name"] == "TransactionClassifier"
-    assert data["model_version"] == "1.0.0"
+    assert data["model_version"] == "2.0.0"
     # CONTRACT RULE: status must be explicit, score must NEVER be 0 for unavailable
     assert data["status"] in ("available", "unavailable")
     if data["status"] == "unavailable":
@@ -32,8 +32,8 @@ def test_anomaly_endpoint_unavailable_state(client):
     data = response.json()
     assert data["account_id"] == "ACC_ANOM_001"
     assert data["model_name"] == "BehaviouralAnomalyDetector"
-    assert data["status"] in ("available", "unavailable", "fallback")
-    if data["status"] == "unavailable":
+    assert data["status"] in ("available", "unavailable", "insufficient_history", "fallback")
+    if data["status"] in ("unavailable", "insufficient_history"):
         assert data["score"] is None
 
 

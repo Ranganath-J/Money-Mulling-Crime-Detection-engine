@@ -7,9 +7,12 @@ from .common import BasePredictionResponse
 class GraphNodePayload(BaseModel):
     id: str
     label: Optional[str] = None
+    node_type: Optional[str] = "account"
     account_type: Optional[str] = "individual"
     inflow_sum: Optional[float] = 0.0
     outflow_sum: Optional[float] = 0.0
+    in_degree: Optional[int] = None
+    out_degree: Optional[int] = None
     degree: Optional[int] = 0
     attributes: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
@@ -78,6 +81,18 @@ class GNNPredictResponse(BasePredictionResponse):
     transaction_id: Optional[str] = None
     subgraph_nodes_count: int = 0
     subgraph_edges_count: int = 0
+    score_type: Optional[str] = Field(default=None, description="e.g. calibrated_probability or relative_risk_score")
+    l1_node_risk: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Level 1 (1-hop) endpoint node mule risk (0-100)")
+    l2_edge_risk: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Level 2 (path) edge suspicion risk (0-100)")
+    l3_subgraph_risk: Optional[float] = Field(default=None, ge=0.0, le=100.0, description="Level 3 (k-hop) ego-subgraph pooled risk (0-100)")
+    node_scores: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="Per-account Level 1 node_mule_prob scaled 0-100"
+    )
+    level_scores: Optional[Dict[str, float]] = Field(
+        default=None,
+        description="Breakdown of L1 node, L2 edge, L3 subgraph, and fused GNN score (0-100)"
+    )
     edge_scores: Optional[List[EdgeRiskScore]] = Field(
         default_factory=list,
         description="Risk scores computed for individual transaction edges in the graph"

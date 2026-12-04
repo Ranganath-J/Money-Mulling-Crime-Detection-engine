@@ -15,6 +15,8 @@ class EvaluationMetrics(BaseModel):
     roc_auc: Optional[float] = None
     pr_auc: Optional[float] = None
     false_positive_rate: Optional[float] = None
+    brier_score: Optional[float] = None
+    ece: Optional[float] = None
     latency_p50_ms: Optional[float] = None
     latency_p95_ms: Optional[float] = None
     notes: Optional[str] = None

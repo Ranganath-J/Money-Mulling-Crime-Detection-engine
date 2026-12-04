@@ -27,8 +27,14 @@ export type TransactionRecord = {
 export type RiskAssessment = {
   status: 'available' | 'partial' | 'unavailable';
   finalScore: number | null;
+  riskBand?: 'LOW' | 'MEDIUM' | 'HIGH' | null;
   category: 'Monitor' | 'Review' | 'Investigation Alert' | null;
   componentScores: Record<string, number | null>;
+  gnnLevels?: {
+    l1_node?: number | null;
+    l2_edge?: number | null;
+    l3_subgraph?: number | null;
+  } | null;
   graphFindings: string[];
   reasons: string[];
   modelVersion: string | null;

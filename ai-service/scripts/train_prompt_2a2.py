@@ -1,226 +1,284 @@
-import os
-import sys
+"""Train and calibrate tabular TransactionClassifier (LR, RF, XGBoost) and BehaviouralAnomalyDetector (Isolation Forest).
+
+Uses versioned entity/time-split datasets from app/data/generator.py (default: data/v2).
+"""
+
+import argparse
 import json
-import random
+import subprocess
+import sys
+from datetime import datetime, timezone
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Tuple
+
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
+from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score, roc_auc_score
 
-# Add project root to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
-from app.features.feature_extractor import TransactionFeatureExtractor, FEATURE_COLUMNS
-from app.features.anomaly_features import AnomalyFeatureExtractor, ANOMALY_FEATURE_NAMES
-from app.models.transaction_classifier import TransactionClassifierModel
-from app.models.anomaly_detector import BehaviouralAnomalyDetectorModel
 from app.config import settings
+from app.data.generator import generate_dataset
+from app.features.anomaly_features import AnomalyFeatureExtractor
+from app.features.feature_extractor import TransactionFeatureExtractor
+from app.models.anomaly_detector import BehaviouralAnomalyDetectorModel
+from app.models.calibration import compute_calibration_metrics, summarize_score_distribution
+from app.models.transaction_classifier import TransactionClassifierModel
+from app.services.model_registry import registry
 
 
-def generate_synthetic_transactions(n_samples: int = 5000, seed: int = 42):
-    """Generate reproducible, realistic synthetic financial crime & normal transactions.
-    
-    Fixed seed ensures exact deterministic repeatability.
-    """
-    np.random.seed(seed)
-    random.seed(seed)
+def _get_git_commit() -> str:
+    try:
+        out = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=str(BASE_DIR.parent), text=True)
+        return out.strip() or "unknown"
+    except Exception:
+        return "unknown"
 
-    base_time = datetime(2026, 9, 1, 0, 0, 0, tzinfo=timezone.utc)
-    records = []
-    labels = []
 
-    accounts = [f"ACC_{i:04d}" for i in range(200)]
-    merchants = [f"MERCH_{i:03d}" for i in range(50)]
-
-    for i in range(n_samples):
-        # 85% normal, 15% suspicious (class imbalance)
-        is_suspicious = np.random.rand() < 0.15
-        sender = random.choice(accounts)
-        receiver = random.choice([a for a in accounts if a != sender])
-        
-        # Advance time monotonically to allow strict temporal splitting
-        timestamp = base_time + timedelta(minutes=int(i * 5 + np.random.randint(0, 10)))
-        
-        if not is_suspicious:
-            # Normal consumer spending patterns
-            amount = float(np.random.exponential(scale=75.0) + 10.0)
-            channel = random.choice(["online", "mobile", "pos", "pos", "online"])
-            velocity = float(np.random.poisson(lam=1.0))
-            hist_avg = float(amount * np.random.uniform(0.8, 1.2))
-            hist_std = float(hist_avg * 0.3)
-            inflow_outflow = float(np.random.uniform(0.7, 1.3))
-            account_age = int(np.random.randint(60, 1200))
-        else:
-            # Money muling / structuring / rapid layering patterns
-            mule_type = random.choice(["structuring", "burst_velocity", "unusual_timing", "pass_through"])
-            if mule_type == "structuring":
-                amount = float(np.random.uniform(8500.0, 9950.0))  # Just below $10,000 threshold
-                velocity = float(np.random.randint(4, 12))
-            elif mule_type == "burst_velocity":
-                amount = float(np.random.uniform(500.0, 2500.0))
-                velocity = float(np.random.randint(8, 20))
-            elif mule_type == "pass_through":
-                amount = float(np.random.uniform(3000.0, 7000.0))
-                velocity = float(np.random.randint(3, 8))
-            else:
-                amount = float(np.random.uniform(4000.0, 9000.0))
-                velocity = float(np.random.randint(2, 6))
-
-            channel = random.choice(["wire", "online", "atm"])
-            hist_avg = float(np.random.uniform(50.0, 200.0))  # History was low, now sudden spike!
-            hist_std = float(hist_avg * 0.4)
-            inflow_outflow = float(np.random.uniform(0.95, 1.05))  # Funds in quickly equal funds out
-            account_age = int(np.random.randint(5, 45))  # Freshly opened mule accounts
-
-        tx = {
-            "transaction_id": f"TX_{i:06d}",
-            "sender_id": sender,
-            "receiver_id": receiver,
-            "amount": round(amount, 2),
-            "currency": "USD",
-            "timestamp": timestamp.isoformat(),
-            "channel": channel,
-            "merchant_id": random.choice(merchants) if np.random.rand() > 0.5 else None,
-            "device_id": f"DEV_{random.randint(1, 150):03d}",
-            "context": {
-                "recent_velocity": velocity,
-                "historical_avg_amount": round(hist_avg, 2),
-                "historical_std_amount": round(hist_std, 2),
-                "inflow_outflow_ratio": round(inflow_outflow, 2),
-                "account_age_days": account_age,
-            }
+def _df_to_tx_features(df: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray]:
+    rows: List[Dict[str, Any]] = df.to_dict("records")
+    for r in rows:
+        r["context"] = {
+            "recent_velocity": r["recent_velocity"],
+            "historical_avg_amount": r["historical_avg_amount"],
+            "historical_std_amount": r["historical_std_amount"],
+            "inflow_outflow_ratio": r["inflow_outflow_ratio"],
+            "account_age_days": r["account_age_days"],
         }
-        records.append(tx)
-        labels.append(1 if is_suspicious else 0)
+    X = TransactionFeatureExtractor.extract_dataframe(rows).values.astype(np.float32)
+    y = df["label"].astype(int).values
+    return X, y
 
-    return records, np.array(labels, dtype=int)
 
+def run_training_pipeline(
+    data_dir: Path | None = None,
+    seed: int = 42,
+    scale: float = 1.0,
+) -> Dict[str, Any]:
+    data_dir = Path(data_dir) if data_dir is not None else (BASE_DIR / "data" / "v2")
+    manifest_path = data_dir / "manifest.json"
+    if not manifest_path.exists():
+        print(f"Dataset manifest not found at {manifest_path}; generating dataset (seed={seed}, scale={scale})...")
+        generate_dataset(output_dir=data_dir, seed=seed, scale=scale)
 
-def run_training_pipeline(seed: int = 42):
-    print(f"=== [Prompt 2A.2] Running Deterministic ML Training Pipeline (seed={seed}) ===")
-    
-    # 1. Generate synthetic dataset
-    records, labels = generate_synthetic_transactions(n_samples=6000, seed=seed)
-    
-    # 2. Extract inference features (Strictly separating labels!)
-    X_df = TransactionFeatureExtractor.extract_dataframe(records)
-    X = X_df.values
-    y = labels
-    
-    print(f"Extracted {X.shape[0]} samples with {X.shape[1]} features.")
-    print(f"Class distribution: Normal={np.sum(y == 0)}, Suspicious={np.sum(y == 1)} ({np.mean(y)*100:.1f}%)")
+    with manifest_path.open("r", encoding="utf-8") as f:
+        manifest = json.load(f)
 
-    # 3. Leakage-aware temporal split (70% train, 15% validation, 15% test)
-    n = len(X)
-    train_end = int(n * 0.70)
-    val_end = int(n * 0.85)
+    dataset_version = manifest["dataset_version"]
+    git_commit = _get_git_commit()
+    print(f"=== [Step 2] Training Calibrated Tabular & Anomaly Models ===")
+    print(f"Dataset: {dataset_version} | Commit: {git_commit} | Seed: {seed}")
 
-    X_train, y_train = X[:train_end], y[:train_end]
-    X_val, y_val = X[train_end:val_end], y[train_end:val_end]
-    X_test, y_test = X[val_end:], y[val_end:]
+    train_df = pd.read_csv(data_dir / "train_transactions.csv", keep_default_na=False)
+    val_df = pd.read_csv(data_dir / "val_transactions.csv", keep_default_na=False)
+    test_df = pd.read_csv(data_dir / "test_transactions.csv", keep_default_na=False)
 
-    print(f"Split sizes: Train={len(X_train)}, Val={len(X_val)}, Test={len(X_test)}")
+    X_train, y_train = _df_to_tx_features(train_df)
+    X_val, y_val = _df_to_tx_features(val_df)
+    X_test, y_test = _df_to_tx_features(test_df)
 
-    # 4. Train Transaction Classifier: Logistic Regression Baseline
-    print("\n--- Training Transaction Classifier Baseline (Logistic Regression) ---")
-    lr_model = TransactionClassifierModel(model_type="logistic_regression", random_state=seed)
-    lr_model.fit(X_train, y_train)
-    lr_model.test_data_cache = {"X_test": X_test, "y_test": y_test}
-    lr_metrics = lr_model.evaluate(split="test", seed=seed)
-    print("Baseline Logistic Regression Test Metrics:")
-    print(f"  Precision: {lr_metrics.precision}")
-    print(f"  Recall:    {lr_metrics.recall}")
-    print(f"  F1:        {lr_metrics.f1}")
-    print(f"  ROC-AUC:   {lr_metrics.roc_auc}")
-    print(f"  PR-AUC:    {lr_metrics.pr_auc}")
-    print(f"  FPR:       {lr_metrics.false_positive_rate}")
+    print(
+        f"Split sizes: Train={len(X_train)} (pos={int(y_train.sum())}), "
+        f"Val={len(X_val)} (pos={int(y_val.sum())}), Test={len(X_test)} (pos={int(y_test.sum())})"
+    )
 
-    # Optionally compare with Random Forest
-    print("\n--- Comparing with Random Forest Classifier ---")
-    rf_model = TransactionClassifierModel(model_type="random_forest", random_state=seed)
-    rf_model.fit(X_train, y_train)
-    rf_model.test_data_cache = {"X_test": X_test, "y_test": y_test}
-    rf_metrics = rf_model.evaluate(split="test", seed=seed)
-    print("Random Forest Test Metrics:")
-    print(f"  Precision: {rf_metrics.precision}")
-    print(f"  Recall:    {rf_metrics.recall}")
-    print(f"  F1:        {rf_metrics.f1}")
-    print(f"  ROC-AUC:   {rf_metrics.roc_auc}")
-    print(f"  PR-AUC:    {rf_metrics.pr_auc}")
-    print(f"  FPR:       {rf_metrics.false_positive_rate}")
+    # 1. Train & compare Logistic Regression, Random Forest, and XGBoost; select by validation PR-AUC
+    candidates: Dict[str, TransactionClassifierModel] = {}
+    val_comparison: Dict[str, Dict[str, Any]] = {}
 
-    # Use Random Forest as primary production model artifact (or Logistic Regression)
-    selected_tx_model = rf_model if (rf_metrics.f1 or 0) >= (lr_metrics.f1 or 0) else lr_model
+    for model_type in ("logistic_regression", "random_forest", "xgboost"):
+        print(f"\n--- Training TransactionClassifier ({model_type}) ---")
+        clf_model = TransactionClassifierModel(model_type=model_type, random_state=seed)
+        clf_model.fit(X_train, y_train, X_val=X_val, y_val=y_val)
 
-    # 5. Train Behavioural Anomaly Detector (Isolation Forest)
-    print("\n--- Training Behavioural Anomaly Detector (Isolation Forest) ---")
-    # Fit only on normal historical transactions to learn legitimate baseline
-    X_norm_train = X_train[y_train == 0]
-    
-    # Create anomaly baseline features for fitting
-    # [current_amount, hist_mean, amount_dev, freq_24h, hours_since, outbound_ratio]
-    anom_train_feats = np.column_stack([
-        X_norm_train[:, 0],  # amount
-        X_norm_train[:, 0] * np.random.uniform(0.9, 1.1, size=len(X_norm_train)),  # hist_mean
-        np.abs(X_norm_train[:, 7]),  # amount deviation
-        X_norm_train[:, 6],  # frequency
-        np.clip(24.0 / (X_norm_train[:, 6] + 0.1), 0.1, 72.0),  # hours since
-        X_norm_train[:, 8],  # ratio
-    ])
+        val_probs = clf_model.predict_proba_positive(X_val)
+        val_pred = (val_probs >= 0.5).astype(int)
+        val_pr_auc = float(average_precision_score(y_val, val_probs))
+        val_roc_auc = float(roc_auc_score(y_val, val_probs))
+        val_f1 = float(f1_score(y_val, val_pred, zero_division=0))
+        val_brier = compute_calibration_metrics(y_val, val_probs)["brier_score"]
+
+        val_comparison[model_type] = {
+            "val_pr_auc": round(val_pr_auc, 4),
+            "val_roc_auc": round(val_roc_auc, 4),
+            "val_f1": round(val_f1, 4),
+            "val_precision": round(float(precision_score(y_val, val_pred, zero_division=0)), 4),
+            "val_recall": round(float(recall_score(y_val, val_pred, zero_division=0)), 4),
+            "val_brier_score": val_brier,
+            "calibration_method": clf_model.calibration_method,
+        }
+        candidates[model_type] = clf_model
+        print(f"  Val summary: {val_comparison[model_type]}")
+
+    best_type = max(val_comparison.keys(), key=lambda k: val_comparison[k]["val_pr_auc"])
+    selected_tx_model = candidates[best_type]
+    print(f"\nSelected TransactionClassifier by Validation PR-AUC: {best_type} ({val_comparison[best_type]['val_pr_auc']})")
+
+    # Evaluate selected model once on held-out test set
+    selected_tx_model.test_data_cache = {"X_test": X_test, "y_test": y_test}
+    tx_test_metrics = selected_tx_model.evaluate(split="test", seed=seed)
+    tx_test_probs = selected_tx_model.predict_proba_positive(X_test)
+    tx_test_cal = compute_calibration_metrics(y_test, tx_test_probs)
+    tx_test_dist = summarize_score_distribution(tx_test_probs)
+
+    selected_tx_model.training_metadata = {
+        "model_name": selected_tx_model.name,
+        "model_type": selected_tx_model.model_type,
+        "version": selected_tx_model.version,
+        "dataset_version": dataset_version,
+        "git_commit": git_commit,
+        "seed": seed,
+        "val_comparison": val_comparison,
+        "calibration_report": selected_tx_model.calibration_report,
+        "test_calibration": tx_test_cal,
+        "test_score_distribution": tx_test_dist,
+        "test_metrics": tx_test_metrics.model_dump(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+    print("Selected TransactionClassifier Held-out Test Metrics:")
+    print(json.dumps(tx_test_metrics.model_dump(), indent=2))
+    print("TransactionClassifier Test Calibration & Distribution:")
+    print(json.dumps({"brier_score": tx_test_cal["brier_score"], "ece": tx_test_cal["ece"], **tx_test_dist}, indent=2))
+
+    # 2. Train BehaviouralAnomalyDetector (Isolation Forest) via real chronological AnomalyFeatureExtractor
+    print("\n--- Extracting Chronological Rolling Features for Isolation Forest ---")
+    anom_X_train_all, anom_y_train_all, mask_train = AnomalyFeatureExtractor.extract_chronological_dataset(
+        train_df.to_dict("records"), min_history_required=3
+    )
+    anom_X_val_all, anom_y_val_all, mask_val = AnomalyFeatureExtractor.extract_chronological_dataset(
+        val_df.to_dict("records"), min_history_required=3
+    )
+    anom_X_test_all, anom_y_test_all, mask_test = AnomalyFeatureExtractor.extract_chronological_dataset(
+        test_df.to_dict("records"), min_history_required=3
+    )
+
+    X_anom_train_normal = anom_X_train_all[(mask_train) & (anom_y_train_all == 0)]
+    X_anom_val = anom_X_val_all[mask_val]
+    y_anom_val = anom_y_val_all[mask_val]
+    X_anom_test = anom_X_test_all[mask_test]
+    y_anom_test = anom_y_test_all[mask_test]
+
+    print(
+        f"Non-cold-start rolling rows: Train(normal)={len(X_anom_train_normal)}/{len(train_df)}, "
+        f"Val={len(X_anom_val)}/{len(val_df)} (pos={int(y_anom_val.sum())}), "
+        f"Test={len(X_anom_test)}/{len(test_df)} (pos={int(y_anom_test.sum())})"
+    )
 
     anom_model = BehaviouralAnomalyDetectorModel(contamination=0.08, random_state=seed)
-    anom_model.fit(anom_train_feats)
+    anom_model.fit(X_anom_train_normal, X_val=X_anom_val, y_val=y_anom_val)
+    anom_model.test_data_cache = {
+        "X_test": X_anom_test,
+        "y_test": y_anom_test,
+        "non_cold_mask": mask_test,
+        "X_test_all": anom_X_test_all,
+    }
 
-    anom_test_feats = np.column_stack([
-        X_test[:, 0],
-        X_test[:, 0] * np.random.uniform(0.9, 1.1, size=len(X_test)),
-        np.abs(X_test[:, 7]),
-        X_test[:, 6],
-        np.clip(24.0 / (X_test[:, 6] + 0.1), 0.1, 72.0),
-        X_test[:, 8],
-    ])
-    anom_model.test_data_cache = {"X_test": anom_test_feats, "y_test": y_test}
-    anom_metrics = anom_model.evaluate(split="test", seed=seed)
-    print("Isolation Forest Test Metrics:")
-    print(f"  Precision: {anom_metrics.precision}")
-    print(f"  Recall:    {anom_metrics.recall}")
-    print(f"  F1:        {anom_metrics.f1}")
-    print(f"  ROC-AUC:   {anom_metrics.roc_auc}")
-    print(f"  PR-AUC:    {anom_metrics.pr_auc}")
-    print(f"  FPR:       {anom_metrics.false_positive_rate}")
+    anom_test_metrics = anom_model.evaluate(split="test", seed=seed)
+    anom_test_probs = anom_model.score_batch_probs(X_anom_test)
+    anom_test_cal = compute_calibration_metrics(y_anom_test, anom_test_probs)
+    anom_test_dist = summarize_score_distribution(anom_test_probs)
 
-    # 6. Persist artifacts
+    anom_model.training_metadata = {
+        "model_name": anom_model.name,
+        "version": anom_model.version,
+        "dataset_version": dataset_version,
+        "git_commit": git_commit,
+        "seed": seed,
+        "cold_start_policy": "status=insufficient_history, score=None (<3 prior events)",
+        "non_cold_start_counts": {
+            "train_normal": int(len(X_anom_train_normal)),
+            "val": int(len(X_anom_val)),
+            "test": int(len(X_anom_test)),
+        },
+        "calibration_report": anom_model.calibration_report,
+        "test_calibration": anom_test_cal,
+        "test_score_distribution": anom_test_dist,
+        "test_metrics": anom_test_metrics.model_dump(),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+    print("BehaviouralAnomalyDetector Held-out Test Metrics (non-cold-start):")
+    print(json.dumps(anom_test_metrics.model_dump(), indent=2))
+    print("BehaviouralAnomalyDetector Test Calibration & Distribution:")
+    print(json.dumps({"brier_score": anom_test_cal["brier_score"], "ece": anom_test_cal["ece"], **anom_test_dist}, indent=2))
+
+    # 3. Persist artifacts & register in model registry
     settings.model_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(selected_tx_model, settings.transaction_model_path)
     joblib.dump(anom_model, settings.anomaly_model_path)
-    print(f"\nSaved transaction classifier to: {settings.transaction_model_path}")
-    print(f"Saved anomaly detector to:       {settings.anomaly_model_path}")
 
-    # 7. Persist reproducible evaluation report
+    registry.register_model(
+        model_key="transaction_classifier",
+        name=selected_tx_model.name,
+        version=selected_tx_model.version,
+        artifact_path=settings.transaction_model_path,
+        dataset_version=dataset_version,
+        git_commit=git_commit,
+        seed=seed,
+        metrics=tx_test_metrics.model_dump(),
+        extra={
+            "model_type": selected_tx_model.model_type,
+            "calibration": tx_test_cal,
+            "score_distribution": tx_test_dist,
+            "val_comparison": val_comparison,
+        },
+    )
+    registry.register_model(
+        model_key="anomaly_detector",
+        name=anom_model.name,
+        version=anom_model.version,
+        artifact_path=settings.anomaly_model_path,
+        dataset_version=dataset_version,
+        git_commit=git_commit,
+        seed=seed,
+        metrics=anom_test_metrics.model_dump(),
+        extra={
+            "calibration": anom_test_cal,
+            "score_distribution": anom_test_dist,
+            "cold_start_policy": anom_model.training_metadata["cold_start_policy"],
+        },
+    )
+
+    # 4. Save evaluation artifact for Step 2
     eval_artifact = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "dataset_version": dataset_version,
+        "git_commit": git_commit,
         "seed": seed,
         "split": "test",
-        "dataset_size": len(X),
-        "test_size": len(X_test),
-        "baseline_logistic_regression": lr_metrics.model_dump(),
-        "random_forest_classifier": rf_metrics.model_dump(),
-        "behavioural_anomaly_isolation_forest": anom_metrics.model_dump(),
+        "selected_transaction_classifier": best_type,
+        "validation_model_comparison": val_comparison,
+        "transaction_classifier": {
+            "metrics": tx_test_metrics.model_dump(),
+            "calibration": tx_test_cal,
+            "score_distribution": tx_test_dist,
+        },
+        "behavioural_anomaly_isolation_forest": {
+            "metrics": anom_test_metrics.model_dump(),
+            "calibration": anom_test_cal,
+            "score_distribution": anom_test_dist,
+        },
     }
     eval_file = BASE_DIR / "app" / "evaluation" / "evaluation_metrics_2a2.json"
     eval_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(eval_file, "w") as f:
+    with eval_file.open("w", encoding="utf-8") as f:
         json.dump(eval_artifact, f, indent=2)
-    print(f"Saved evaluation metrics artifact to: {eval_file}")
 
-    return {
-        "lr_metrics": lr_metrics,
-        "rf_metrics": rf_metrics,
-        "anom_metrics": anom_metrics,
-    }
+    print(f"\nSaved artifacts to {settings.model_dir} and metrics to {eval_file}")
+    return eval_artifact
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train calibrated tabular ML and Isolation Forest models on data/v2.")
+    parser.add_argument("--data-dir", type=Path, default=BASE_DIR / "data" / "v2")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--scale", type=float, default=1.0)
+    args = parser.parse_args()
+    run_training_pipeline(data_dir=args.data_dir, seed=args.seed, scale=args.scale)
 
 
 if __name__ == "__main__":
-    run_training_pipeline(seed=42)
+    main()

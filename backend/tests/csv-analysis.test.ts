@@ -205,4 +205,49 @@ describe('deterministic transaction graph findings', () => {
     expect(result.patterns.some((pattern) => pattern.pattern === 'high-velocity')).toBe(true);
     expect(result.graph.edges[0]?.riskAssessment.finalScore).toBe(20);
   });
+
+  it('averages incident component scores per node to stay consistent with node riskScore and preserves optional channel', () => {
+    const parsed = parseCsv(Buffer.from([
+      'transaction_id,sender_id,receiver_id,amount,timestamp,channel',
+      'TX-1,SRC,HUB,1000,2026-11-01 09:00:00,wire',
+      'TX-2,HUB,DST,950,2026-11-01 10:00:00,online'
+    ].join('\n')));
+    expect(parsed.validationErrors).toEqual([]);
+    expect(parsed.transactions[0]?.channel).toBe('wire');
+    expect(parsed.transactions[1]?.channel).toBe('online');
+
+    const scored: ScoredCsvTransaction[] = [
+      {
+        ...parsed.transactions[0]!,
+        assessment: {
+          status: 'available',
+          finalScore: 63.0,
+          category: 'Review',
+          componentScores: { transaction_classifier: 99.6, anomaly_detector: null, gnn_detector: 26.3 },
+          graphFindings: [],
+          reasons: [],
+          modelVersion: '2.0.0'
+        }
+      },
+      {
+        ...parsed.transactions[1]!,
+        assessment: {
+          status: 'available',
+          finalScore: 78.2,
+          category: 'Investigation Alert',
+          componentScores: { transaction_classifier: 96.4, anomaly_detector: null, gnn_detector: 60.0 },
+          graphFindings: [],
+          reasons: [],
+          modelVersion: '2.0.0'
+        }
+      }
+    ];
+    const result = analyzeGraph(scored);
+    const hub = result.graph.nodes.find((node) => node.id === 'HUB');
+    expect(hub?.riskScore).toBe(70.6);
+    expect(hub?.componentScores).toEqual({
+      transaction_classifier: 98.0,
+      gnn_detector: 43.2
+    });
+  });
 });

@@ -106,9 +106,14 @@ export function AnalyticsPage() {
   const maxPatternCount = Math.max(1, ...Object.values(data?.patternBreakdown ?? { none: 1 }))
   const maxDailyCount = Math.max(1, ...(data?.dailyVolume.map((d) => d.count) ?? [1]))
 
+  const ALIAS_KEYS = new Set(['transaction_classifier_only', 'anomaly_detector_only', 'gnn_only'])
   const evaluationRows = Object.entries(data?.aiEvaluation?.models_evaluated ?? {}).filter(
-    ([key]) => !key.endsWith('_only')
+    ([key]) => !ALIAS_KEYS.has(key)
   )
+  const evalConfig = data?.aiEvaluation?.comparison_summary?.evaluation_configuration
+  const depthAblationRows = evalConfig?.gnn_depth_ablation ?? []
+  const levelAblationRows = evalConfig?.gnn_level_ablation ?? []
+  const perPatternRows = Object.entries(evalConfig?.per_pattern_recall ?? {})
 
   return (
     <>
@@ -375,6 +380,7 @@ export function AnalyticsPage() {
                         <th scope="col">F1</th>
                         <th scope="col">ROC-AUC</th>
                         <th scope="col">PR-AUC</th>
+                        <th scope="col">Brier</th>
                         <th scope="col">FPR</th>
                         <th scope="col">Latency (p50 / p95)</th>
                       </tr>
@@ -392,6 +398,7 @@ export function AnalyticsPage() {
                           <td>{formatPercent(metrics.f1)}</td>
                           <td>{metrics.roc_auc != null ? metrics.roc_auc.toFixed(4) : 'N/A'}</td>
                           <td>{metrics.pr_auc != null ? metrics.pr_auc.toFixed(4) : 'N/A'}</td>
+                          <td>{metrics.brier_score != null ? metrics.brier_score.toFixed(4) : 'N/A'}</td>
                           <td>{formatPercent(metrics.false_positive_rate)}</td>
                           <td>{formatMs(metrics.latency_p50_ms)} / {formatMs(metrics.latency_p95_ms)}</td>
                         </tr>
@@ -406,6 +413,131 @@ export function AnalyticsPage() {
               )}
             </Panel>
           </div>
+
+          {(depthAblationRows.length > 0 || levelAblationRows.length > 0) && (
+            <div className="analytics-grid section-spacer">
+              {depthAblationRows.length > 0 && (
+                <Panel
+                  title="GNN hop-depth ablation"
+                  subtitle="MultiLevelPyGGNN evaluated at 1, 2, 3, and 4 message-passing layers on the same data & seed"
+                >
+                  <div aria-labelledby="depth-ablation-caption" className="table-scroll" role="region" tabIndex={0}>
+                    <table className="data-table">
+                      <caption className="visually-hidden" id="depth-ablation-caption">
+                        GNN hop-depth ablation metrics
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Layers</th>
+                          <th scope="col">Precision</th>
+                          <th scope="col">Recall</th>
+                          <th scope="col">F1</th>
+                          <th scope="col">ROC-AUC</th>
+                          <th scope="col">PR-AUC</th>
+                          <th scope="col">Brier</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {depthAblationRows.map((row) => (
+                          <tr key={row.num_layers}>
+                            <td><strong>{row.num_layers}-hop</strong></td>
+                            <td>{formatPercent(row.precision)}</td>
+                            <td>{formatPercent(row.recall)}</td>
+                            <td>{formatPercent(row.f1)}</td>
+                            <td>{row.roc_auc.toFixed(4)}</td>
+                            <td>{row.pr_auc.toFixed(4)}</td>
+                            <td>{row.brier_score.toFixed(4)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              )}
+
+              {levelAblationRows.length > 0 && (
+                <Panel
+                  title="GNN hierarchical level ablation"
+                  subtitle="Contribution of Level 1 (node), Level 2 (edge), and Level 3 (3-hop subgraph pooling)"
+                >
+                  <div aria-labelledby="level-ablation-caption" className="table-scroll" role="region" tabIndex={0}>
+                    <table className="data-table">
+                      <caption className="visually-hidden" id="level-ablation-caption">
+                        GNN level ablation metrics
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Hierarchy</th>
+                          <th scope="col">Precision</th>
+                          <th scope="col">Recall</th>
+                          <th scope="col">F1</th>
+                          <th scope="col">ROC-AUC</th>
+                          <th scope="col">PR-AUC</th>
+                          <th scope="col">Brier</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {levelAblationRows.map((row) => (
+                          <tr key={row.level_config}>
+                            <td><strong>{row.level_config}</strong></td>
+                            <td>{formatPercent(row.precision)}</td>
+                            <td>{formatPercent(row.recall)}</td>
+                            <td>{formatPercent(row.f1)}</td>
+                            <td>{row.roc_auc.toFixed(4)}</td>
+                            <td>{row.pr_auc.toFixed(4)}</td>
+                            <td>{row.brier_score.toFixed(4)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              )}
+            </div>
+          )}
+
+          {perPatternRows.length > 0 && (
+            <div className="section-spacer">
+              <Panel
+                title="Per-pattern recall & normal false-positive rate"
+                subtitle="Recall across all 6 planted money-muling scenarios and false-positive rate on legitimate transfers"
+              >
+                <div aria-labelledby="pattern-recall-caption" className="table-scroll" role="region" tabIndex={0}>
+                  <table className="data-table">
+                    <caption className="visually-hidden" id="pattern-recall-caption">
+                      Per-pattern recall comparison table
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Configuration</th>
+                        <th scope="col">Cycle</th>
+                        <th scope="col">Fan-In</th>
+                        <th scope="col">Fan-Out</th>
+                        <th scope="col">Layered Chain</th>
+                        <th scope="col">Pass-Through</th>
+                        <th scope="col">Mixed</th>
+                        <th scope="col">Normal FPR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {perPatternRows.map(([cfgName, stats]) => (
+                        <tr key={cfgName}>
+                          <td><strong>{cfgName}</strong></td>
+                          <td>{formatPercent(stats.cycle)}</td>
+                          <td>{formatPercent(stats.fan_in)}</td>
+                          <td>{formatPercent(stats.fan_out)}</td>
+                          <td>{formatPercent(stats.layered_chain)}</td>
+                          <td>{formatPercent(stats.rapid_pass_through)}</td>
+                          <td>{formatPercent(stats.mixed)}</td>
+                          <td>{formatPercent(stats.normal_fpr)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            </div>
+          )}
         </>
       )}
     </>

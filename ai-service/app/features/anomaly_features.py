@@ -1,4 +1,5 @@
-from datetime import datetime
+from collections import defaultdict
+from datetime import datetime, timezone
 from typing import List, Dict, Any, Tuple
 import numpy as np
 
@@ -22,13 +23,14 @@ class AnomalyFeatureExtractor:
     @staticmethod
     def parse_datetime(dt_val: Any) -> datetime:
         if isinstance(dt_val, datetime):
-            return dt_val
+            return dt_val if dt_val.tzinfo is not None else dt_val.replace(tzinfo=timezone.utc)
         if isinstance(dt_val, str):
             try:
-                return datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
+                parsed = datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
+                return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
             except Exception:
                 pass
-        return datetime.utcnow()
+        return datetime.now(timezone.utc)
 
     @classmethod
     def extract_features(
@@ -41,7 +43,7 @@ class AnomalyFeatureExtractor:
         """Compute behavioral features from prior history only."""
         curr_dt = cls.parse_datetime(assessment_timestamp)
         
-        # Filter history to strictly strictly strictly prior events
+        # Filter history to strictly prior or concurrent historical events (caller sends prior rows)
         valid_history = []
         for item in history or []:
             if hasattr(item, "model_dump"):
@@ -58,19 +60,13 @@ class AnomalyFeatureExtractor:
         is_cold_start = len(valid_history) < min_history_required
 
         if is_cold_start:
-            # Cold start baseline: fallback defaults
-            feats = np.array([
-                current_amount,
-                current_amount,
-                0.0,
-                1.0,
-                24.0,
-                1.0,
-            ], dtype=np.float32).reshape(1, -1)
+            # Cold start: missing history is reported, not invented
+            feats = np.empty((0, len(ANOMALY_FEATURE_NAMES)), dtype=np.float32)
             summary = {
                 "history_count": len(valid_history),
+                "min_history_required": min_history_required,
                 "is_cold_start": True,
-                "note": "Insufficient historical transactions for reliable behavioral baseline."
+                "note": "Insufficient historical transactions for reliable behavioral baseline.",
             }
             return feats, True, summary
 
@@ -115,3 +111,68 @@ class AnomalyFeatureExtractor:
         }
 
         return feats, False, summary
+
+    @classmethod
+    def extract_chronological_dataset(
+        cls,
+        rows: List[Dict[str, Any]],
+        min_history_required: int = 3,
+    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Run the exact inference AnomalyFeatureExtractor chronologically over transaction rows.
+
+        Returns:
+            features: [N, 6] float32 array (zeros placeholder for cold-start rows; filtered by non_cold_mask)
+            labels: [N] int array
+            non_cold_mask: [N] bool array (True when sender had >= min_history_required prior events)
+        """
+        sorted_rows = sorted(rows, key=lambda r: (str(r["timestamp"]), str(r.get("transaction_id", ""))))
+        history_by_account: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+
+        feat_list: List[np.ndarray] = []
+        label_list: List[int] = []
+        non_cold_mask: List[bool] = []
+
+        for row in sorted_rows:
+            sender = str(row["sender_id"])
+            receiver = str(row["receiver_id"])
+            amount = float(row["amount"])
+            ts = row["timestamp"]
+            channel = str(row.get("channel", "online"))
+            label = int(row.get("label", 0))
+
+            prior = history_by_account[sender][-1000:]
+            feats, is_cold_start, _ = cls.extract_features(
+                current_amount=amount,
+                assessment_timestamp=ts,
+                history=prior,
+                min_history_required=min_history_required,
+            )
+
+            if is_cold_start:
+                feat_list.append(np.zeros((len(ANOMALY_FEATURE_NAMES),), dtype=np.float32))
+                non_cold_mask.append(False)
+            else:
+                feat_list.append(feats[0])
+                non_cold_mask.append(True)
+
+            label_list.append(label)
+
+            # Update per-account history strictly AFTER feature extraction
+            history_by_account[sender].append({
+                "amount": amount,
+                "timestamp": ts,
+                "direction": "outbound",
+                "channel": channel,
+            })
+            history_by_account[receiver].append({
+                "amount": amount,
+                "timestamp": ts,
+                "direction": "inbound",
+                "channel": channel,
+            })
+
+        return (
+            np.vstack(feat_list) if feat_list else np.empty((0, len(ANOMALY_FEATURE_NAMES)), dtype=np.float32),
+            np.array(label_list, dtype=int),
+            np.array(non_cold_mask, dtype=bool),
+        )

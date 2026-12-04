@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 import numpy as np
 import pandas as pd
@@ -11,6 +11,7 @@ CHANNEL_MAPPING = {
     "wire": 3,
     "pos": 4,
     "branch": 5,
+    "csv_import": 0,
 }
 
 FEATURE_COLUMNS = [
@@ -36,13 +37,14 @@ class TransactionFeatureExtractor:
     @staticmethod
     def parse_datetime(dt_val: Any) -> datetime:
         if isinstance(dt_val, datetime):
-            return dt_val
+            return dt_val if dt_val.tzinfo is not None else dt_val.replace(tzinfo=timezone.utc)
         if isinstance(dt_val, str):
             try:
-                return datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
+                parsed = datetime.fromisoformat(dt_val.replace("Z", "+00:00"))
+                return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
             except Exception:
                 pass
-        return datetime.utcnow()
+        return datetime.now(timezone.utc)
 
     @classmethod
     def extract_dict(cls, data: Dict[str, Any]) -> Dict[str, float]:
@@ -61,15 +63,21 @@ class TransactionFeatureExtractor:
         if hasattr(context, "model_dump"):
             context = context.model_dump()
 
-        recent_velocity = float(context.get("recent_velocity", 0.0))
-        hist_avg = float(context.get("historical_avg_amount", amount))
-        hist_std = float(context.get("historical_std_amount", 1.0))
-        if hist_std <= 1e-4:
-            hist_std = 1.0
-        amount_zscore = float((amount - hist_avg) / hist_std)
+        recent_velocity = float(context.get("recent_velocity") or 0.0)
+        raw_hist_avg = context.get("historical_avg_amount")
+        raw_hist_std = context.get("historical_std_amount")
+        hist_avg = float(raw_hist_avg) if raw_hist_avg is not None else 0.0
+        hist_std = float(raw_hist_std) if raw_hist_std is not None else 0.0
+        if hist_avg <= 0.0:
+            amount_zscore = 0.0
+        else:
+            effective_std = hist_std if hist_std > 1e-4 else max(1.0, hist_avg * 0.25)
+            amount_zscore = float(np.clip((amount - hist_avg) / effective_std, -10.0, 25.0))
 
-        inflow_outflow_ratio = float(context.get("inflow_outflow_ratio", 1.0))
-        account_age_days = float(context.get("account_age_days", 30))
+        raw_ratio = context.get("inflow_outflow_ratio")
+        inflow_outflow_ratio = float(raw_ratio) if raw_ratio is not None else 1.0
+        raw_age = context.get("account_age_days")
+        account_age_days = float(raw_age) if raw_age is not None else 0.0
 
         return {
             "amount": amount,

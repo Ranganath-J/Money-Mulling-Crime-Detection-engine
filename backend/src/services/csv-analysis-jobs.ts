@@ -8,6 +8,7 @@ import {
   type CsvValidationError,
   type ScoredCsvTransaction
 } from './csv-analysis.js';
+import { extractKHopSubgraphFromRows, fetchMultiHopSubgraph } from './subgraph-retriever.js';
 
 type HistoryRow = {
   id: string;
@@ -163,15 +164,19 @@ export async function processAnalysisJob(
     }
 
     const accountIds = [...new Set(eligible.flatMap((item) => [item.senderAccountId, item.receiverAccountId]))];
+    const maxEligibleTimestamp = eligible.reduce(
+      (latest, item) => (item.timestamp > latest ? item.timestamp : latest),
+      eligible[0]?.timestamp ?? new Date().toISOString()
+    );
     const liveHistoryResult = accountIds.length
-      ? await pool.query<HistoryRow>(
-        `SELECT id, sender_account_id, receiver_account_id, amount, occurred_at, channel
-         FROM transactions
-         WHERE sender_account_id = ANY($1::text[]) OR receiver_account_id = ANY($1::text[])
-         ORDER BY occurred_at DESC
-         LIMIT 10000`,
-        [accountIds]
-      )
+      ? await fetchMultiHopSubgraph(pool, accountIds, new Date(Date.parse(maxEligibleTimestamp) + 1).toISOString(), {
+        hops: 3,
+        lookbackHours: null,
+        perHopEdgeLimit: 2000,
+        maxNeighborsPerHop: 200,
+        maxTotalNodes: 1500,
+        maxTotalEdges: 5000
+      })
       : { rows: [] };
     const rowsByAccount = new Map<string, HistoryRow[]>();
     const addHistory = (row: HistoryRow): void => {
@@ -189,7 +194,7 @@ export async function processAnalysisJob(
         receiver_account_id: item.receiverAccountId,
         amount: item.amount,
         occurred_at: item.timestamp,
-        channel: 'csv_import'
+        channel: item.channel ?? 'csv_import'
       });
     }
     for (const rows of rowsByAccount.values()) {
@@ -209,20 +214,14 @@ export async function processAnalysisJob(
       const scoredBatch = await mapLimit(batch, 4, async (item): Promise<ScoredRow> => {
         const senderHistory = rowsBefore(rowsByAccount.get(item.senderAccountId) ?? [], item.timestamp, 1000)
           .filter((row) => row.id !== item.id);
-        const graphRows = [...new Map([
-          ...(rowsByAccount.get(item.senderAccountId) ?? []),
-          ...(rowsByAccount.get(item.receiverAccountId) ?? [])
-        ].map((row) => [row.id, row])).values()]
-          .filter((row) => {
-            const value = row.occurred_at instanceof Date ? row.occurred_at.getTime() : Date.parse(row.occurred_at);
-            return value < Date.parse(item.timestamp) && row.id !== item.id;
-          })
-          .sort((a, b) => {
-            const timeA = a.occurred_at instanceof Date ? a.occurred_at.getTime() : Date.parse(a.occurred_at);
-            const timeB = b.occurred_at instanceof Date ? b.occurred_at.getTime() : Date.parse(b.occurred_at);
-            return timeB - timeA;
-          })
-          .slice(0, 1000);
+        const subgraph = extractKHopSubgraphFromRows(
+          rowsByAccount,
+          [item.senderAccountId, item.receiverAccountId],
+          item.timestamp,
+          item.id,
+          { hops: 3 }
+        );
+        const graphRows = subgraph.rows;
         const { assessment, aiErrors } = await assessTransaction(
           {
             id: item.id,
@@ -230,7 +229,7 @@ export async function processAnalysisJob(
             receiverAccountId: item.receiverAccountId,
             amount: item.amount,
             currency: 'USD',
-            channel: 'csv_import',
+            channel: item.channel ?? 'csv_import',
             timestamp: item.timestamp
           },
           senderHistory,
@@ -253,7 +252,7 @@ export async function processAnalysisJob(
         amount: transaction.amount,
         currency: 'USD',
         occurred_at: transaction.storageTimestamp,
-        channel: 'csv_import',
+        channel: transaction.channel ?? 'csv_import',
         risk_assessment: assessment
       }));
       const insertResult = transactionRows.length

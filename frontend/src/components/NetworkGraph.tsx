@@ -66,14 +66,19 @@ export function NetworkGraph({
       ? edges
       : edges.filter((edge) => edge.patternIds.some((id) => patternById.get(id)?.pattern === selectedPattern))
     const query = accountSearch.trim().toLowerCase()
-    const riskFiltered = new Set(nodes.filter((node) => {
+    const edgeMatchesRisk = (edge: AnalysisGraphEdge) => {
+      const score = edge.riskAssessment?.finalScore ?? null
+      if (score === null) return minRisk === 0 && maxRisk === 100
+      return score >= minRisk && score <= maxRisk
+    }
+    const nodeMatchesRisk = (node: AnalysisGraphNode) => {
       if (node.riskScore === null) return minRisk === 0 && maxRisk === 100
       return node.riskScore >= minRisk && node.riskScore <= maxRisk
-    }).map((node) => node.id))
+    }
+    let candidateEdges = edgesForPattern.filter(edgeMatchesRisk)
     const matchingAccounts = query
-      ? new Set(nodes.filter((node) => riskFiltered.has(node.id) && node.id.toLowerCase().includes(query)).map((node) => node.id))
+      ? new Set(nodes.filter((node) => node.id.toLowerCase().includes(query)).map((node) => node.id))
       : null
-    let candidateEdges = edgesForPattern.filter((edge) => riskFiltered.has(edge.source) && riskFiltered.has(edge.target))
     if (matchingAccounts) {
       const contextAccounts = new Set(matchingAccounts)
       for (const edge of candidateEdges) {
@@ -85,8 +90,11 @@ export function NetworkGraph({
       candidateEdges = candidateEdges.filter((edge) => contextAccounts.has(edge.source) && contextAccounts.has(edge.target))
     }
     const filteredNodeIds = new Set(candidateEdges.flatMap((edge) => [edge.source, edge.target]))
+    const matchingNodesInRange = matchingAccounts
+      ? nodes.filter((node) => matchingAccounts.has(node.id) && nodeMatchesRisk(node)).map((node) => node.id)
+      : []
     if (candidateEdges.length === 0 && matchingAccounts) {
-      for (const account of matchingAccounts) filteredNodeIds.add(account)
+      for (const account of matchingNodesInRange) filteredNodeIds.add(account)
     }
     const limitedEdges = [...candidateEdges]
       .sort((a, b) => {
@@ -97,7 +105,7 @@ export function NetworkGraph({
       .slice(0, 1000)
     const usedAccounts = new Set(limitedEdges.flatMap((edge) => [edge.source, edge.target]))
     if (limitedEdges.length === 0 && matchingAccounts) {
-      for (const account of matchingAccounts) usedAccounts.add(account)
+      for (const account of matchingNodesInRange) usedAccounts.add(account)
     }
     const accountById = new Map(nodes.map((node) => [node.id, node]))
     const visibleNodes = [...usedAccounts]

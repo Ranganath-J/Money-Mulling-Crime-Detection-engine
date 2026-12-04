@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { checkDatabase, pool } from '../config/database.js';
 import { assessTransaction, getAiHealth } from '../services/ai-client.js';
+import { fetchMultiHopSubgraph } from '../services/subgraph-retriever.js';
 import { rowToTransaction, transactionInputSchema } from '../schemas/transaction.js';
 
 export const transactionsRouter = Router();
@@ -49,7 +50,7 @@ transactionsRouter.post('/transactions', async (request, response, next) => {
     timestamp: parsed.data.timestamp ?? new Date().toISOString()
   };
   try {
-    const [historyResult, graphHistoryResult] = await Promise.all([
+    const [historyResult, subgraphResult] = await Promise.all([
       pool.query(
         `SELECT id, sender_account_id, receiver_account_id, amount, occurred_at, channel
          FROM transactions
@@ -59,17 +60,14 @@ transactionsRouter.post('/transactions', async (request, response, next) => {
          LIMIT 1000`,
         [transaction.senderAccountId, transaction.timestamp]
       ),
-      pool.query(
-        `SELECT id, sender_account_id, receiver_account_id, amount, occurred_at, channel
-         FROM transactions
-         WHERE (sender_account_id = ANY($1::text[]) OR receiver_account_id = ANY($1::text[]))
-           AND occurred_at < $2
-         ORDER BY occurred_at DESC
-         LIMIT 1000`,
-        [[transaction.senderAccountId, transaction.receiverAccountId], transaction.timestamp]
+      fetchMultiHopSubgraph(
+        pool,
+        [transaction.senderAccountId, transaction.receiverAccountId],
+        transaction.timestamp,
+        { hops: 3 }
       )
     ]);
-    const { assessment, aiErrors } = await assessTransaction(transaction, historyResult.rows, graphHistoryResult.rows);
+    const { assessment, aiErrors } = await assessTransaction(transaction, historyResult.rows, subgraphResult.rows);
     const result = await pool.query(
       `INSERT INTO transactions (
          id, sender_account_id, receiver_account_id, amount, currency, occurred_at, channel, risk_assessment
