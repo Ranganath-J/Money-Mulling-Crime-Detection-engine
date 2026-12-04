@@ -7,42 +7,42 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --canvas: #f2f6f6;
-  --surface: #ffffff;
-  --surface-subtle: #f7fafa;
-  --border: #dce7e8;
-  --border-subtle: #e8eff0;
-  --text: #263a40;
-  --text-strong: #1c3037;
-  --text-muted: #5d7178;
-  --text-faint: #71848a;
-  --accent-strong: #216963;
-  --focus: #57a49f;
-  --selection: #c9e2df;
+  --canvas: #e9e8e0;
+  --surface: #f8f7f2;
+  --surface-subtle: #f1f0e9;
+  --border: #d0d1c8;
+  --border-subtle: #ddded6;
+  --text: #293331;
+  --text-strong: #202927;
+  --text-muted: #616c68;
+  --text-faint: #818a85;
+  --accent-strong: #557e78;
+  --focus: #557e78;
+  --selection: #d9e5e0;
 
-  --sidebar: #142a32;
-  --sidebar-brand: #203d43;
-  --sidebar-brand-border: #547276;
-  --sidebar-link: #c7d6d5;
-  --sidebar-footer-strong: #dce8e6;
-  --sidebar-hover: #1d3940;
-  --sidebar-active: #23464a;
-  --sidebar-active-border: #386467;
-  --sidebar-border: #304a50;
-  --sidebar-text: #e8f0ef;
-  --sidebar-muted: #a5b9bb;
-  --sidebar-icon: #a5c0c1;
-  --sidebar-accent: #aad5cf;
+  --sidebar: #202a29;
+  --sidebar-brand: #2d3a37;
+  --sidebar-brand-border: #65716c;
+  --sidebar-link: #d4dbd6;
+  --sidebar-footer-strong: #f8f7f2;
+  --sidebar-hover: #2a3734;
+  --sidebar-active: #334440;
+  --sidebar-active-border: #6e918a;
+  --sidebar-border: #3e4a46;
+  --sidebar-text: #f4f4ed;
+  --sidebar-muted: #abb7b0;
+  --sidebar-icon: #bcc9c2;
+  --sidebar-accent: #9ab7ae;
 
-  --warning-surface: #faf6ed;
-  --warning-border: #eadfc7;
-  --warning-text: #72572c;
-  --warning-heading: #4e473a;
-  --warning-muted: #716b5d;
-  --warning-icon: #96743b;
-  --monitor: #528b8e;
-  --review: #c18b38;
-  --alert: #b95752;
+  --warning-surface: #f3eedf;
+  --warning-border: #d8c99e;
+  --warning-text: #725a2a;
+  --warning-heading: #403c31;
+  --warning-muted: #6d6551;
+  --warning-icon: #967744;
+  --monitor: #68836f;
+  --review: #b18a49;
+  --alert: #a94f46;
 
   font-optical-sizing: auto;
   font-weight: 400;
@@ -72,7 +72,7 @@ a {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 

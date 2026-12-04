@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { apiRequest } from '../lib/apiClient'
 import type { ServiceStatus } from '../types/api'
 import '../App.css'
@@ -72,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [serviceStatus, setServiceStatus] = useState<ServiceStatus | null>(null)
   const location = useLocation()
+  const navigate = useNavigate()
   useEffect(() => {
     let active = true
     const refreshStatus = async () => {
@@ -137,6 +138,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="sidebar-footer">
           <strong>Investigator workspace</strong>
           {serviceStatus?.database === 'ok' ? 'PostgreSQL connected' : 'Database unavailable'}
+          <button
+            className="auth-logout"
+            onClick={() => {
+              localStorage.removeItem('muletrace-demo-session')
+              navigate('/login', { replace: true })
+            }}
+            type="button"
+          >
+            Sign out
+          </button>
         </div>
       </aside>
 

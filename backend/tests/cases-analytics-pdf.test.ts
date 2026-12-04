@@ -184,6 +184,32 @@ describe('PDF report generation', () => {
     expect(buffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
     expect(buffer.length).toBeGreaterThan(1200);
   });
+
+  it('does not append a blank page to a short case report', async () => {
+    const buffer = await generateCasePdfReport({
+      investigationCase: {
+        id: 'CASE-SHORT',
+        title: 'Short report',
+        status: 'open',
+        priority: 'Monitor',
+        riskScore: 10,
+        analysisId: null,
+        accountIds: [],
+        transactionIds: [],
+        findings: [],
+        summary: '',
+        analystVerdict: 'pending',
+        createdAt: '2026-10-14T08:00:00Z',
+        updatedAt: '2026-10-14T08:00:00Z',
+      },
+      transactions: [],
+      analysis: null,
+      notes: [],
+    });
+
+    const pageCount = Number(buffer.toString('latin1').match(/\/Count\s+(\d+)/)?.[1]);
+    expect(pageCount).toBe(1);
+  });
 });
 
 describe('Investigation cases, analytics, and analysis PDF routes', () => {

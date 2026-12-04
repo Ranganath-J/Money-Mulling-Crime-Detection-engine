@@ -19,12 +19,12 @@ type LayoutLink = Omit<AnalysisGraphEdge, 'source' | 'target'> & SimulationLinkD
 }
 
 const patternColors: Record<AnalysisPatternType, string> = {
-  cycle: '#a94d4d',
-  'fan-in': '#a66b22',
-  'fan-out': '#6656a2',
-  'layered-chain': '#24736d',
-  'rapid-pass-through': '#3978a0',
-  'high-velocity': '#8a5d83',
+  cycle: '#a94f46',
+  'fan-in': '#b18a49',
+  'fan-out': '#557e78',
+  'layered-chain': '#68836f',
+  'rapid-pass-through': '#7d8d91',
+  'high-velocity': '#8d7251',
 }
 
 const patternLabels: Record<AnalysisPatternType, string> = {
@@ -176,7 +176,7 @@ export function NetworkGraph({
         >
           <defs>
             <marker id={markerId} markerHeight="7" markerWidth="8" orient="auto" refX="17" refY="3.5">
-              <path d="M0,0 L0,7 L8,3.5 z" fill="#829496" />
+              <path d="M0,0 L0,7 L8,3.5 z" fill="#818a85" />
             </marker>
           </defs>
           {layout.links.map((link) => {
@@ -191,7 +191,7 @@ export function NetworkGraph({
             const targetX = Math.min(930, Math.max(30, target.x ?? 480))
             const targetY = Math.min(510, Math.max(30, target.y ?? 270))
             const pattern = edgePattern(link)
-            const color = pattern ? patternColors[pattern] : '#829496'
+            const color = pattern ? patternColors[pattern] : '#818a85'
             return (
               <g key={link.id} className="network-edge-group">
                 <line
@@ -229,8 +229,8 @@ export function NetworkGraph({
             const y = Math.min(510, Math.max(30, node.y ?? 270))
             const pattern = nodePattern(node)
             const riskColor = node.riskScore === null
-              ? '#829496'
-              : node.riskScore >= 75 ? '#b95752' : node.riskScore >= 40 ? '#c18b38' : '#528b8e'
+              ? '#818a85'
+              : node.riskScore >= 75 ? '#a94f46' : node.riskScore >= 40 ? '#b18a49' : '#68836f'
             return (
               <g
                 key={node.id}
